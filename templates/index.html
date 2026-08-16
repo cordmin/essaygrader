@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>AI 서술형 채점 시스템 LEEKYUNGMIN (2026)</title>
+    <!-- Tailwind Play CDN 번들 로컬 사본 또는 CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // 색상 램프는 :root 의 CSS 변수 하나만 고치면 전체에 반영된다.
+        const ramp = (name, steps) => Object.fromEntries(
+            steps.map(s => [s, `rgb(var(--${name}-${s}) / <alpha-value>)`])
+        );
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: ramp('brand', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
+                        surface: ramp('surface', [0, 50, 100, 200, 300]),
+                        chrome: {
+                            DEFAULT: 'rgb(var(--chrome) / <alpha-value>)',
+                            hover: 'rgb(var(--chrome-hover) / <alpha-value>)',
+                            border: 'rgb(var(--chrome-border) / <alpha-value>)',
+                            soft: 'rgb(var(--chrome-soft) / <alpha-value>)',
+                            'soft-hover': 'rgb(var(--chrome-soft-hover) / <alpha-value>)',
+                        },
+                        line: 'rgb(var(--line) / <alpha-value>)',
+                        'text-main': 'rgb(var(--text-main) / <alpha-value>)',
+                        'chrome-text': 'rgb(var(--chrome-text) / <alpha-value>)',
+                        'brand-text': 'rgb(var(--brand-text) / <alpha-value>)',
+                        head: 'rgb(var(--head) / <alpha-value>)',
+                        stone: 'rgb(var(--stone) / <alpha-value>)',
+                        pebble: 'rgb(var(--pebble) / <alpha-value>)',
+                        teal:   'rgb(var(--teal) / <alpha-value>)',
+                        coral:  'rgb(var(--coral) / <alpha-value>)',
+                        amber:  'rgb(var(--amber) / <alpha-value>)',
+                        orchid: 'rgb(var(--orchid) / <alpha-value>)',
+                        mint:     'rgb(var(--mint) / <alpha-value>)',
+                        peach:    'rgb(var(--peach) / <alpha-value>)',
+                        lavender: 'rgb(var(--lavender) / <alpha-value>)',
+                    },
+                    borderRadius: {
+                        sm: '4px', md: '6px', lg: '8px', xl: '14px', '2xl': '18px', '3xl': '18px',
+                    },
+                    fontFamily: {
+                        sans: ['haffer', 'Inter', 'General Sans', 'Geist', 'Pretendard Variable',
+                               'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui',
+                               'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'sans-serif'],
+                        mono: ['ui-monospace', 'JetBrains Mono', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+
+    <style>
+        /* ── 지정 색상 테마 (#1E293B / #313F52 / #F04A4A / #4A5565) ─────────────
+           - #1E293B: 타이틀바, 메인 버튼, 메인 텍스트, 활성 탭
+           - #313F52: 메디움 슬레이트, 버튼 호버, 캡슐 타이틀
+           - #F04A4A: 포인트 코랄 레드 (초기화, 삭제, 경고)
+           - #4A5565: 보조 텍스트, 서브 헤더, 보더 라인 포인트 */
+        :root {
+            /* Brand: #1E293B & #313F52 기반 슬레이트 팔레트 */
+            --brand-50:  240 244 248;  /* #F0F4F8 */
+            --brand-100: 224 232 240;  /* #E0E8F0 */
+            --brand-200: 186 202 220;
+            --brand-300: 140 164 194;
+            --brand-400:  90 120 156;
+            --brand-500:  49  63  82;  /* #313F52 — 서브/미디움 슬레이트 */
+            --brand-600:  30  41  59;  /* #1E293B — 주 메인 버튼/액션 */
+            --brand-700:  49  63  82;  /* #313F52 — 호버 */
+            --brand-800:  20  28  41;
+            --brand-900:  15  21  32;
+            --brand-950:  10  15  23;
+
+            /* Surfaces: 깨끗한 백색 카드 & 쿨 슬레이트 캔버스 */
+            --surface-0:   255 255 255; /* 백색 카드면 */
+            --surface-50:  248 250 252; /* 폼 백그라운드 */
+            --surface-100: 241 245 249; /* 캔버스 바탕 #F1F5F9 */
+            --surface-200: 203 213 225; /* 선명한 보더 라인 */
+            --surface-300: 148 163 184;
+
+            /* 타이틀바: #1E293B 슬레이트 메인 다크 */
+            --chrome:            30  41  59;   /* #1E293B */
+            --chrome-hover:      49  63  82;   /* #313F52 */
+            --chrome-border:     20  28  41;
+            --chrome-soft:      240 244 248;
+            --chrome-soft-hover:224 232 240;
+
+            --head: 241 245 249;        /* 표 머리 */
+            --line: 148 163 184;        /* 헤어라인 진한 슬레이트 (#94A3B8) */
+            --text-main:  30  41  59;   /* #1E293B — 메인 텍스트 */
+            --stone:      74  85 101;   /* #4A5565 — 보조 텍스트 */
+            --pebble:    148 163 184;   /* 플레이스홀더 */
+            --chrome-text: 255 255 255;
+            --brand-text:  255 255 255;
+
+            /* 마커 (포인트 레드 #F04A4A) */
+            --teal:   13 148 136;
+            --coral: 240  74  74;       /* #F04A4A 포인트 코랄 레드 */
+            --amber: 217 119   6;
+            --orchid:124  58 237;
+
+            /* 파스텔 워시 */
+            --mint:     204 251 241;
+            --peach:    254 243 199;
+            --lavender: 237 233 254;
+        }
+
+        html {
+            font-size: clamp(12.5px, 0.75vw + 3px, 14.5px);
+        }
+
+        body {
+            margin: 0;
+            font-family: haffer, Inter, "General Sans", Geist, "Pretendard Variable", Pretendard,
+                         -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI",
+                         "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            user-select: none;
+            background-color: rgb(var(--chrome));
+        }
+
+        input, textarea, select, [contenteditable="true"] { user-select: text; }
+
+        /* 타이틀바 스타일 및 드래그 영역 */
+        .sky { background-color: #1E293B; background-image: none; border-bottom: 1px solid #475569; }
+        .pywebview-drag-region { -webkit-app-region: drag; }
+        .pywebview-drag-region button, .pywebview-drag-region a, .pywebview-drag-region input { -webkit-app-region: no-drag; }
+
+        /* 그림자 완전 배제 & 플랫 정밀 카드 */
+        *, *::before, *::after {
+            box-shadow: none !important;
+        }
+
+        /* ── 단일선 표 (Single Border) 규칙 ─────────────────── */
+        table {
+            border-collapse: collapse !important;
+            width: 100%;
+            border: none !important;
+        }
+        th, td {
+            border: 1px solid rgb(var(--line)) !important;
+            padding: 0.4rem 0.5rem;
+        }
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background-color: #F1F5F9 !important;
+            color: rgb(var(--text-main));
+            border: 1px solid rgb(var(--line)) !important;
+            font-weight: 700;
+        }
+
+        /* ── 선명한 입력 요소 (.fld) ────────────────────────── */
+        .fld {
+            border: 1px solid #CBD5E1 !important;
+            border-radius: 8px !important;
+            background-color: #F8FAFC !important;
+            color: rgb(var(--text-main)) !important;
+            outline: none !important;
+            transition: border-color .15s, box-shadow .15s, background-color .15s !important;
+        }
+        .fld:hover {
+            border-color: #94A3B8 !important;
+            background-color: #FFFFFF !important;
+        }
+        .fld::placeholder { color: rgb(var(--pebble)) !important; }
+        .fld:focus {
+            border-color: rgb(var(--brand-600)) !important;
+            background-color: #FFFFFF !important;
+            box-shadow: 0 0 0 2px rgba(30, 41, 59, 0.2) !important;
+        }
+        .fld:disabled { background-color: rgb(var(--surface-100)) !important; color: rgb(var(--pebble)) !important; border-color: #E2E8F0 !important; }
+
+        /* 학급 및 인원 배정(반, 명) 및 배점 입력폼 배경색 흰색 지정 */
+        #class-area .fld, #inp-score {
+            background-color: #FFFFFF !important;
+        }
+
+        /* ── 툴팁 스타일 ── */
+        .btn-tooltip-wrapper {
+            position: relative;
+        }
+        .btn-tooltip-wrapper .tooltip-bubble {
+            position: absolute;
+            bottom: calc(100% + 6px);
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+            z-index: 9999;
+            white-space: nowrap;
+        }
+        .btn-tooltip-wrapper:hover .tooltip-bubble {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* ── 커스텀 체크박스 (.chk-custom) ── */
+        .chk-custom {
+            appearance: none; -webkit-appearance: none;
+            width: 16px; height: 16px;
+            border: 1.5px solid #94A3B8;
+            border-radius: 4px;
+            background-color: #FFFFFF;
+            cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            position: relative;
+            transition: all 0.15s ease;
+            vertical-align: middle;
+        }
+        .chk-custom:hover { border-color: #475569; }
+        .chk-custom:checked {
+            background-color: #FFFFFF;
+            border-color: #334155;
+        }
+        .chk-custom:checked::after {
+            content: '';
+            display: block;
+            width: 4px; height: 8px;
+            border: solid #0F172A;
+            border-width: 0 1.5px 1.5px 0;
+            transform: rotate(45deg);
+            margin-bottom: 2px;
+        }
+
+        /* ── 스크롤바 ── */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background-color: rgba(148, 163, 184, 0.5);
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+        ::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, 0.8); }
+        * { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.5) transparent; }
+
+        /* ── 사이드바 메뉴 아이템 ── */
+        .menu-item {
+            border-radius: 10px;
+            transition: all 0.15s ease;
+            margin-bottom: 3px;
+            border: 1px solid transparent;
+            outline: none !important;
+            user-select: none;
+            color: #4A5565;
+            font-weight: 600;
+        }
+        .menu-item.active {
+            background-color: #1E293B !important;
+            color: #FFFFFF !important;
+            border-color: #1E293B !important;
+        }
+        .menu-item.active .menu-icon {
+            color: #FCD34D !important;
+        }
+        .menu-item:hover:not(.active) {
+            background-color: #F1F5F9;
+            color: #1E293B;
+        }
+
+        /* ── 뷰 토글 버튼 ── */
+        .view-toggle-btn {
+            transition: all 0.15s ease;
+            color: #64748B;
+            font-weight: 700;
+        }
+        .view-toggle-btn.active {
+            background-color: #FFFFFF !important;
+            color: #1E293B !important;
+            font-weight: 800;
+            border: 1px solid #CBD5E1;
+        }
+
+        /* ── 크롭 뷰포트 및 캔버스 ── */
+        .viewport, .cropper-drag-box, .cropper-crop, .cropper-modal, .cropper-view-box, .cropper-face { 
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><line x1='12' y1='0' x2='12' y2='24' stroke='%23ef4444' stroke-width='2'/><line x1='0' y1='12' x2='24' y2='12' stroke='%23ef4444' stroke-width='2'/></svg>") 12 12, crosshair !important; 
+        }
+        .canvas-wrapper { transform-origin: 0 0; width: 100%; height: 100%; }
+        .img-container {
+            position: relative;
+            flex: 1;
+            border: 1px solid #CBD5E1;
+            background: #1E293B;
+            overflow: hidden;
+        }
+        img { 
+            display: block; 
+            max-width: 100%; 
+            max-height: 100%; 
+            -webkit-user-drag: none; 
+            user-select: none;
+        }
+
+        /* ── 형광펜 마크업 ── */
+        .markup-wrong { background-color: #FCA5A5; color: #B91C1C; font-weight: bold; padding: 2px 4px; border-radius: 4px; }
+        .markup-ambiguous { background-color: #FEF08A; color: #A16207; font-weight: bold; padding: 2px 4px; border-radius: 4px; border: 1px dashed #CA8A04; }
+
+        /* ── 애니메이션 ── */
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+        .animate-fade-in { animation: fadeIn 0.15s ease-out forwards; }
+        .zoom-modal { transition: opacity 0.2s ease; }
+
+        /* ── 인쇄 스타일 ── */
+        @media print {
+            @page { margin: 0; } 
+            body * { display: none !important; }
+            #print-container, #print-container * { display: block !important; }
+            #print-container { position: absolute; left: 0; top: 0; width: 100%; background: white; color: black; }
+            .print-card { 
+                page-break-after: always; 
+                margin: 0 !important; 
+                padding: 0 !important; 
+                font-family: 'Pretendard', sans-serif; 
+                background: white !important; 
+                height: 100vh;     
+                overflow: hidden;  
+            }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col bg-chrome text-text-main text-[13.5px] overflow-hidden">
+
+    <div style="font-family: 'Nanum Pen Script', cursive; position: absolute; visibility: hidden; pointer-events: none;">미리불러오기</div>
+
+    <!-- ── 소프트 라운드(Rounded Smooth) SVG 아이콘 스프라이트 ───────────── -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0; overflow: hidden;" aria-hidden="true">
+        <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" x2="19" y1="12" y2="12"/></symbol>
+        <symbol id="i-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+        <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+        <symbol id="i-folder-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+        <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="5" x2="8" y2="19"/><line x1="16" y1="5" x2="16" y2="19"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol>
+        <symbol id="i-clipboard-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1.5"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+        <symbol id="i-clipboard-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1.5"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+        <symbol id="i-crop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></symbol>
+        <symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></symbol>
+        <symbol id="i-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14" rx="1.5"/></symbol>
+        <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+        <symbol id="i-file-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><line x1="10" x2="8" y1="9" y2="9"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></symbol>
+        <symbol id="i-edit-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+    </svg>
+
+    <!-- ── 커스텀 타이틀바 (frameless 창 호환) ────────────────────────── -->
+    <div id="titlebar" class="pywebview-drag-region sky text-chrome-text px-4 py-[8px] flex justify-between items-center text-[13px] flex-shrink-0 z-30">
+        <span class="font-bold tracking-tight flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            AI 서술형 채점 시스템
+        </span>
+        <div class="flex items-center space-x-3">
+            <button onclick="if(window.pywebview) window.pywebview.api.minimize()" title="최소화" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:bg-white/20 hover:text-chrome-text rounded-md cursor-pointer transition-colors">
+                <svg class="w-4 h-4"><use href="#i-minus"/></svg>
+            </button>
+            <button onclick="if(window.pywebview) window.pywebview.api.toggle_maximize()" title="최대화/이전크기" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:bg-white/20 hover:text-chrome-text rounded-md cursor-pointer transition-colors">
+                <svg class="w-3.5 h-3.5"><use href="#i-square"/></svg>
+            </button>
+            <button onclick="openExitModal()" title="닫기" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:bg-[#F04A4A] hover:text-white rounded-md cursor-pointer transition-colors">
+                <svg class="w-4 h-4"><use href="#i-x"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ── 전체 레이아웃 (좌측 2단 사이드바 + 우측 메인 콘텐츠) ───────── -->
+    <div class="flex-grow overflow-hidden p-[13px] flex space-x-[13px] bg-chrome">
+
+        <!-- ── 좌측 2단 독립 사이드바 ─────────────────────────────────── -->
+        <div class="w-[165px] flex-shrink-0 flex flex-col gap-[13px]">
+
+            <!-- [상단 사이드바 카드] 메인 실행 버튼들 -->
+            <div class="bg-surface-0 rounded-2xl border border-line p-2.5 flex flex-col gap-2 z-20">
+                <!-- 전체 채점 시작 -->
+                <button onclick="openBatchGradeModal()"
+                        class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-[13.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 border border-brand-500 shadow-sm">
+                    <svg class="w-4 h-4"><use href="#i-zap"/></svg>
+                    <span>전체 채점 시작</span>
+                </button>
+
+                <!-- 채점 일시 정지 -->
+                <button id="btn-pause-toggle" onclick="togglePause()"
+                        class="w-full py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1 shadow-sm">
+                    <svg class="w-3.5 h-3.5"><use href="#i-pause"/></svg>
+                    <span>채점 일시 정지</span>
+                </button>
+
+                <!-- 채점 결과 초기화 -->
+                <button onclick="openResetModal()"
+                        class="w-full py-1.5 rounded-lg bg-[#F04A4A]/10 hover:bg-[#F04A4A] text-[#F04A4A] hover:text-white border border-[#F04A4A]/30 font-bold text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1 shadow-sm">
+                    <svg class="w-3.5 h-3.5"><use href="#i-trash"/></svg>
+                    <span>채점 결과 초기화</span>
+                </button>
+            </div>
+
+            <!-- [하단 사이드바 카드] 탭 메뉴 리스트 & 푸터 -->
+            <div class="bg-surface-0 flex-1 min-h-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                <nav id="sidebar-nav" class="flex-grow p-2 space-y-1 overflow-y-auto">
+                    <div tabindex="-1" class="menu-item active flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(1)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-edit-3"/></svg>
+                        <span class="truncate">채점 기준 설정</span>
+                    </div>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(2)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-crop"/></svg>
+                        <span class="truncate">답안지 영역 설정</span>
+                    </div>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(3)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-clipboard-check"/></svg>
+                        <span class="truncate">서술형 채점 결과</span>
+                    </div>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(4)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-chart"/></svg>
+                        <span class="truncate">서술형 채점 통계</span>
+                    </div>
+                    
+                    <div class="border-t border-line my-1.5 mx-1"></div>
+                    
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(5)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-settings"/></svg>
+                        <span class="truncate">AI 및 API 설정</span>
+                    </div>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(6)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-info"/></svg>
+                        <span class="truncate">활용 가이드</span>
+                    </div>
+                </nav>
+
+                <!-- 사이드바 하단 크레딧 -->
+                <div class="p-2 border-t border-line text-center flex flex-col items-center justify-center bg-surface-50 flex-shrink-0">
+                    <span class="text-[10.5px] font-bold text-stone">
+                        AI 서술형 채점 시스템
+                    </span>
+                    <span class="text-[9.5px] text-stone/70">
+                        LEE KYUNG MIN (2026)
+                    </span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ── 우측 콘텐츠 패널 영역 ───────────────────────────────────── -->
+        <div class="flex-grow min-w-0 flex flex-col relative z-10 h-full overflow-hidden">
+
+            <!-- ── [탭 1] 채점 기준 설정 ────────────────────────────────── -->
+            <div id="tab-1" class="content-body flex h-full gap-3 overflow-hidden">
+                <!-- 1. 채점대상 설정 컬럼 (상단: 저장/불러오기 독립 버튼 + 하단: 채점대상 설정 카드) -->
+                <div class="w-72 flex flex-col gap-3 shrink-0">
+                    <!-- 독립 버튼 그룹 (외곽 카드 없이 순수 버튼) -->
+                    <div class="flex gap-2 shrink-0">
+                        <button onclick="saveSettings()"
+                                class="flex-1 py-2.5 px-2 bg-surface-0 hover:bg-surface-50 text-text-main border border-line font-bold rounded-xl text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4 text-stone"><use href="#i-save"/></svg>
+                            <span>설정 저장</span>
+                        </button>
+                        <button onclick="document.getElementById('load-settings').click()"
+                                class="flex-1 py-2.5 px-2 bg-surface-0 hover:bg-surface-50 text-text-main border border-line font-bold rounded-xl text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4 text-stone"><use href="#i-folder-open"/></svg>
+                            <span>설정 불러오기</span>
+                        </button>
+                        <input type="file" id="load-settings" class="hidden" accept=".json" onchange="loadSettings(this)">
+                    </div>
+
+                    <!-- 채점대상 설정 카드 -->
+                    <div class="flex-1 min-h-0 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                        <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
+                            <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-stone"><use href="#i-user"/></svg> 채점대상 설정
+                            </h3>
+                            <button onclick="addClass()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer">+ 반 추가</button>
+                        </div>
+                        <div id="class-area" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
+                    </div>
+                </div>
+                
+                <!-- 2. 출제 문항 카드 -->
+                <div class="w-64 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden shrink-0">
+                    <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
+                        <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-stone"><use href="#i-file-text"/></svg> 출제 문항
+                        </h3>
+                        <button onclick="addQuestion()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer">+ 문항 추가</button>
+                    </div>
+                    <div id="q-list" class="flex-1 overflow-y-auto p-2.5 flex flex-col gap-1.5"></div>
+                </div>
+
+                <!-- 3. 문항 세부 설정 카드 -->
+                <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                    <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
+                        <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-stone"><use href="#i-edit-3"/></svg>
+                            <span id="q-title">문항 세부 설정</span>
+                        </h3>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-5 flex flex-col">
+                        <div id="q-form" class="hidden flex flex-col gap-4 max-w-3xl">
+                            <div class="flex items-center gap-3">
+                                <label class="font-bold text-[13px] text-text-main">1. 배점 입력</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="inp-score" oninput="saveData()" class="fld w-16 p-1.5 text-center font-bold text-[14px]">
+                                    <span class="font-bold text-[13px] text-stone">점</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-[13px] text-text-main mb-1.5">2. 모범 답안</label>
+                                <textarea id="inp-model" rows="5" oninput="saveData()" placeholder="모범 답안을 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-[13px] text-text-main mb-1.5">3. 채점 기준 및 인정답안 (AI 프롬프트 지침)</label>
+                                <textarea id="inp-rule" rows="6" oninput="saveData()" placeholder="채점 기준을 구체적으로 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
+                            </div>
+
+                            <div class="pt-2">
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="font-bold text-[13px] text-text-main">4. 키워드 채점 (가감점 설정)</label>
+                                    <button onclick="addKeyword()" class="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer">+ 키워드 추가</button>
+                                </div>
+                                <div id="kw-area" class="flex flex-col gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── [탭 2] 답안지 영역 설정 ────────────────────────────────── -->
+            <div id="tab-2" class="content-body hidden h-full gap-3 overflow-hidden" ondragover="event.preventDefault();" ondrop="handlePdfDrop(event);">
+                <!-- 학생 답안지 목록 카드 -->
+                <div class="w-72 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden shrink-0">
+                    <div class="p-3 bg-surface-50 border-b border-line flex flex-col gap-2">
+                        <button onclick="document.getElementById('pdf-upload').click()" class="w-full py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                            <svg class="w-3.5 h-3.5"><use href="#i-upload"/></svg> PDF 답안지 불러오기
+                        </button>
+                        <input type="file" id="pdf-upload" class="hidden" accept=".pdf" onchange="processPDF(this)">
+                        <button onclick="deleteAllStudents()" class="w-full py-1.5 bg-[#F04A4A]/10 hover:bg-[#F04A4A] text-[#F04A4A] hover:text-white rounded-lg font-bold text-[11.5px] transition-colors border border-[#F04A4A]/30 cursor-pointer">
+                            모든 답안지 삭제
+                        </button>
+                        <span class="text-[11px] text-stone text-center">💡 PDF를 화면에 드래그&드롭 하셔도 됩니다.</span>
+                    </div>
+                    <div id="student-list" class="flex-1 overflow-y-auto p-2 flex flex-col gap-1"></div>
+                </div>
+                
+                <!-- 답안 영역 크롭 뷰어 카드 -->
+                <div class="flex-1 bg-surface-0 rounded-2xl border border-line p-4 flex flex-col overflow-hidden">
+                    <div class="flex items-center gap-3 bg-surface-50 p-2.5 rounded-lg border border-line mb-3">
+                        <span class="font-bold text-[13px] text-text-main pl-1">문항:</span>
+                        <select id="sel-q" onchange="changeQSelection()" class="fld px-3 py-1 text-[13px] font-bold cursor-pointer"></select>
+                        <div class="w-px h-5 bg-line mx-1"></div>
+                        <span class="text-[12px] font-semibold text-stone">🖱️ 좌클릭: 영역 지정 / 우클릭: 화면 이동</span>
+                        <button onclick="saveCrop()" class="px-4 py-1.5 bg-[#F04A4A] hover:brightness-110 text-white rounded-lg font-bold text-[12.5px] shadow-sm transition-all ml-auto cursor-pointer flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg> 영역 확정
+                        </button>
+                    </div>
+                    
+                    <div class="img-container rounded-lg overflow-hidden flex-1" id="viewport">
+                        <div class="canvas-wrapper" id="canvas-wrapper">
+                            <img id="viewer" src="">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 영역별 AI 테스트 채점 카드 -->
+                <div class="w-80 bg-surface-0 rounded-2xl border border-line p-4 flex flex-col shrink-0 overflow-hidden">
+                    <h3 class="font-bold text-[13.5px] text-text-main mb-3 text-center">영역별 테스트 채점</h3>
+                    <button onclick="testGrade()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[13px] transition-all mb-4 cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
+                        <svg class="w-4 h-4"><use href="#i-zap"/></svg> 테스트 채점 START
+                    </button>
+                    <div id="test-result" class="hidden flex-1 bg-surface-50 p-4 rounded-lg border border-line overflow-y-auto flex flex-col">
+                        <span class="text-[11px] font-bold text-stone uppercase tracking-wider mb-1">AI 채점 결과</span>
+                        <div id="test-score" class="text-3xl font-black text-brand-600 mb-3 border-b border-line pb-2"></div>
+                        <div id="test-reason" class="text-[12.5px] text-text-main leading-relaxed"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── [탭 3] 서술형 채점 결과 ────────────────────────────────── -->
+            <div id="tab-3" class="content-body hidden h-full gap-3 overflow-hidden">
+                <!-- 좌측 탐색 사이드바 -->
+                <div class="w-72 flex flex-col gap-3 shrink-0">
+                    <!-- 진행률 카드 -->
+                    <div class="bg-surface-0 rounded-2xl border border-line p-3.5">
+                        <div class="flex justify-between items-center mb-2">
+                            <b class="text-[13px] text-text-main font-bold">전체 채점 진행률</b>
+                            <span class="progress-text text-[11px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded border border-brand-200">대기 중</span>
+                        </div>
+                        <div class="h-2 bg-surface-100 rounded-full overflow-hidden border border-line">
+                            <div class="progress-bar h-full bg-brand-600 w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+
+                    <!-- 뷰 토글 및 목록 카드 -->
+                    <div class="bg-surface-0 rounded-2xl border border-line p-3.5 flex-1 flex flex-col overflow-hidden">
+                        <div class="flex bg-surface-100 p-1 rounded-lg border border-line mb-3">
+                            <button id="toggle-view-q" onclick="setResultViewMode('Q')" class="view-toggle-btn active flex-1 py-1.5 rounded text-[12.5px] cursor-pointer">문항별 보기</button>
+                            <button id="toggle-view-s" onclick="setResultViewMode('S')" class="view-toggle-btn flex-1 py-1.5 rounded text-[12.5px] cursor-pointer">학생별 보기</button>
+                        </div>
+                        
+                        <div id="student-tools" class="hidden flex-col gap-2 mb-2">
+                            <select id="s-class-filter" onchange="renderSResultList()" class="fld w-full p-1.5 text-[12px] font-bold cursor-pointer"></select>
+                        </div>
+
+                        <div id="unified-sidebar-list" class="flex-1 overflow-y-auto flex flex-col gap-1 border-t border-line pt-2"></div>
+                    </div>
+                </div>
+
+                <!-- 우측 상세 뷰어 카드 -->
+                <div class="flex-1 bg-surface-0 rounded-2xl border border-line p-5 flex flex-col overflow-hidden">
+                    <!-- 문항별 보기 상세 -->
+                    <div id="wrapper-q-detail" class="flex-1 flex flex-col h-full">
+                        <div class="flex justify-between items-center border-b border-line pb-3 mb-4 shrink-0">
+                            <h2 id="q-detail-title" class="text-[16px] font-bold text-text-main">문항 선택</h2>
+                            <div class="flex items-center gap-2">
+                                <div id="q-filter-area" class="flex gap-1.5"></div>
+                                <button onclick="saveResults()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg> 백업 저장
+                                </button>
+                                <button onclick="document.getElementById('load-res-master').click()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5"><use href="#i-folder-open"/></svg> 결과 열기
+                                </button>
+                                <input type="file" id="load-res-master" class="hidden" accept=".json" onchange="loadResults(this)">
+                            </div>
+                        </div>
+                        <div id="q-detail-content" class="flex-1 overflow-y-auto flex flex-col gap-4 pr-1"></div>
+                    </div>
+                    
+                    <!-- 학생별 보기 상세 -->
+                    <div id="wrapper-s-detail" class="hidden flex-1 flex flex-col h-full">
+                        <div class="flex justify-between items-center border-b border-line pb-3 mb-4 shrink-0">
+                            <h2 id="s-detail-title" class="text-[16px] font-bold text-text-main">학생 선택</h2>
+                            <div class="flex gap-2">
+                                <button onclick="saveResults()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg> 백업 저장
+                                </button>
+                                <button onclick="document.getElementById('load-res-master').click()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5"><use href="#i-folder-open"/></svg> 결과 열기
+                                </button>
+                                <button onclick="openDesignModal()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5"><use href="#i-palette"/></svg> 채점 마크 설정
+                                </button>
+                                <button onclick="openPrintModal()" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm">
+                                    <svg class="w-3.5 h-3.5"><use href="#i-printer"/></svg> 성적표 인쇄
+                                </button>
+                                <button onclick="exportExcel()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm">
+                                    <svg class="w-3.5 h-3.5"><use href="#i-download"/></svg> 엑셀 다운로드
+                                </button>
+                            </div>
+                        </div>
+                        <div id="s-detail-content" class="flex-1 overflow-y-auto flex flex-col gap-4 pr-1"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── [탭 4] 서술형 채점 통계 ────────────────────────────────── -->
+            <div id="tab-4" class="content-body hidden h-full overflow-y-auto">
+                <div class="bg-surface-0 rounded-2xl p-6 border border-line max-w-5xl w-full mx-auto space-y-6">
+                    <div>
+                        <h2 class="text-[18px] font-bold text-text-main mb-1">통계 요약 지표</h2>
+                        <p class="text-[12.5px] text-stone">학급별 점수 현황 및 나이스(NEIS) 성적 처리에 활용 가능한 통계 지표입니다.</p>
+                    </div>
+                    
+                    <!-- 3개 위젯 -->
+                    <div class="grid grid-cols-3 gap-4" id="stats-widget-container"></div>
+
+                    <!-- 문항별 통과율 -->
+                    <div class="border-t border-line pt-5">
+                        <h3 class="font-bold text-text-main text-[14px] mb-3">문항별 만점 통과율</h3>
+                        <div id="q-pass-rate-container" class="grid grid-cols-2 gap-4"></div>
+                    </div>
+
+                    <!-- 학급별 통계 표 -->
+                    <div class="border-t border-line pt-5">
+                        <h3 class="font-bold text-text-main text-[14px] mb-3">학급(반)별 상세 통계</h3>
+                        <div class="overflow-x-auto rounded-lg border border-line">
+                            <table class="w-full text-center border-collapse text-[13px]">
+                                <thead>
+                                    <tr class="bg-surface-100 text-text-main font-bold">
+                                        <th class="p-2.5">학급 분류</th>
+                                        <th class="p-2.5">채점 완료 인원 (명)</th>
+                                        <th class="p-2.5">최고점수 (점)</th>
+                                        <th class="p-2.5">최저점수 (점)</th>
+                                        <th class="p-2.5">학급 평균 (점)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stats-table-body" class="bg-surface-0"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── [탭 5] AI 및 API 키 설정 (BYOK) ───────────────────────── -->
+            <div id="tab-5" class="content-body hidden h-full overflow-y-auto flex items-center justify-center p-2">
+                <div class="w-full max-w-2xl bg-surface-0 rounded-2xl border border-line p-8 space-y-6">
+                    <div class="flex justify-between items-center border-b border-line pb-3">
+                        <span class="font-bold text-[14px] text-text-main">등록된 Gemini API 키 목록</span>
+                        <span class="text-[12px] font-bold text-brand-600 bg-brand-50 px-2.5 py-1 rounded border border-brand-200" id="key-count-badge">0 / 5</span>
+                    </div>
+
+                    <div id="api-keys-container" class="flex flex-col gap-2.5"></div>
+                    <button onclick="addApiKeyInput()" class="w-full py-2.5 bg-surface-50 hover:bg-surface-100 border border-dashed border-line text-stone hover:text-text-main rounded-lg font-bold text-[13px] transition-colors cursor-pointer">+ API 키 추가</button>
+                    
+                    <div class="border-t border-line pt-6 flex flex-col gap-4">
+                        <label class="font-bold text-[13.5px] text-text-main">AI 채점 엔진 모델 선택</label>
+                        <div class="flex gap-2">
+                            <select id="setting-model" class="fld flex-1 p-2.5 text-[13px] font-bold cursor-pointer"></select>
+                            <button onclick="removeCurrentModel()" class="px-4 py-2.5 bg-[#F04A4A]/10 hover:bg-[#F04A4A] text-[#F04A4A] hover:text-white border border-[#F04A4A]/30 rounded-lg font-bold text-[13px] transition-colors cursor-pointer">삭제</button>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-model-input" placeholder="새로운 엔진명 입력 (예: gemini-1.5-pro)" class="fld flex-1 p-2.5 text-[13px]">
+                            <button onclick="addCustomModel()" class="px-4 py-2.5 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[13px] transition-colors cursor-pointer">+ 엔진 추가</button>
+                        </div>
+                        <button onclick="saveApiKeys()" class="w-full py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[14px] mt-3 cursor-pointer shadow-sm flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4"><use href="#i-save"/></svg> 설정 저장 및 적용
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── [탭 6] 활용 가이드 ───────────────────────────────────── -->
+            <div id="tab-6" class="content-body hidden h-full overflow-y-auto">
+                <div class="w-full max-w-4xl bg-surface-0 rounded-2xl border border-line p-8 mx-auto space-y-6">
+                    <div class="space-y-4">
+                        <div class="bg-surface-50 p-5 rounded-xl border border-line">
+                            <h3 class="text-[15px] font-bold text-brand-600 mb-2 flex items-center gap-2">
+                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-brand-100 text-brand-700 text-[12px] font-black">1</span>
+                                채점 기준을 구체적으로 세우기
+                            </h3>
+                            <p class="text-stone leading-relaxed text-[13.5px]">
+                                AI는 선생님이 적어주신 <b>[채점 기준 및 인정답안]</b>을 엄격하게 준수합니다. 애매한 표현보다는 "이 단어가 없으면 무조건 0점 처리", "부분 점수 없음"과 같이 명확하고 단호하게 작성할수록 채점 정확도가 대폭 향상됩니다.
+                            </p>
+                        </div>
+                        
+                        <div class="bg-surface-50 p-5 rounded-xl border border-line">
+                            <h3 class="text-[15px] font-bold text-emerald-600 mb-2 flex items-center gap-2">
+                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-[12px] font-black">2</span>
+                                수동 채점 단축키 활용 (광속 교정)
+                            </h3>
+                            <p class="text-stone leading-relaxed text-[13.5px]">
+                                AI가 판독하기 애매하여 "보류" 처리한 답안은 교사가 직접 점수를 입력할 수 있습니다. 점수나 사유 입력 칸에서 <b>[Enter]</b> 키나 <b>[Ctrl + S]</b>를 누르면 마우스 클릭 없이 즉시 저장되고 다음 단계로 넘어갑니다.
+                            </p>
+                        </div>
+
+                        <div class="bg-surface-50 p-5 rounded-xl border border-line">
+                            <h3 class="text-[15px] font-bold text-amber-600 mb-2 flex items-center gap-2">
+                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-[12px] font-black">3</span>
+                                돋보기 기능 (안 보이는 손글씨 확대)
+                            </h3>
+                            <p class="text-stone leading-relaxed text-[13.5px]">
+                                상세 결과 화면에서 학생이 작성한 작은 글씨가 잘 안 보이신다면, <b>이미지를 마우스로 클릭</b>하세요. 즉시 화면 전체 크기로 확대되어 선명하게 확인하실 수 있습니다.
+                            </p>
+                        </div>
+
+                        <div class="bg-surface-50 p-5 rounded-xl border border-line">
+                            <h3 class="text-[15px] font-bold text-[#F04A4A] mb-2 flex items-center gap-2">
+                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-rose-100 text-rose-700 text-[12px] font-black">4</span>
+                                안전한 데이터 관리 (자동 임시 저장)
+                            </h3>
+                            <p class="text-stone leading-relaxed text-[13.5px]">
+                                채점이 완료될 때마다 백그라운드에서 <b>자동으로 임시 저장</b>이 진행됩니다. 혹시 프로그램을 실수로 닫더라도 다시 실행하면 이전 채점 기록이 안전하게 복원됩니다.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── 모달 팝업 모음 ────────────────────────────────────────────── -->
+
+    <!-- Alert / Toast Modal -->
+    <div id="modal-alert" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[400px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in">
+            <div class="px-5 py-3 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-white"><use href="#i-info"/></svg>
+                <h3 class="font-bold text-[14px]">알림</h3>
+            </div>
+            <div class="p-6 flex flex-col text-center">
+                <p id="alert-title" class="font-bold text-text-main text-[14px] whitespace-pre-wrap leading-relaxed py-2"></p>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end flex-shrink-0">
+                <button onclick="closeModal('modal-alert')" class="px-5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg text-[13px] cursor-pointer">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Option Modal -->
+    <div id="modal-delete-opt" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[420px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in">
+            <div class="px-5 py-3 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-[#F04A4A]"><use href="#i-alert"/></svg>
+                <h3 class="font-bold text-[14px]">학생 삭제 및 정렬</h3>
+            </div>
+            <div class="p-6 flex flex-col space-y-3">
+                <p class="font-bold text-text-main text-center text-[14px] mb-2">삭제 후 학생 번호 정렬 방식을 선택하세요</p>
+                <button onclick="executeDelete('pull')" class="w-full py-2.5 bg-surface-100 hover:bg-surface-200 text-text-main border border-line rounded-lg font-bold text-[13px] cursor-pointer">번호를 당겨서 재정렬</button>
+                <button onclick="executeDelete('keep')" class="w-full py-2.5 bg-surface-100 hover:bg-surface-200 text-text-main border border-line rounded-lg font-bold text-[13px] cursor-pointer">기존 번호 그대로 유지</button>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end flex-shrink-0">
+                <button onclick="closeModal('modal-delete-opt')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">취소</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batch Grade Modal -->
+    <div id="modal-batch" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[460px] max-w-[92vw] max-h-[85vh] flex flex-col overflow-hidden animate-fade-in">
+            <div class="px-5 py-3.5 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-white"><use href="#i-zap"/></svg>
+                <h3 class="font-bold text-[14.5px]">전체 자동 채점 실행</h3>
+            </div>
+            <div class="p-5 flex-1 overflow-auto flex flex-col">
+                <p class="text-[13px] text-stone mb-4 text-center">총 <b id="batch-stu-count" class="text-text-main font-bold">0</b>명의 답안지를 채점합니다. 채점할 문항을 선택하세요.</p>
+                <div id="batch-q-list" class="flex-1 overflow-y-auto border border-line rounded-lg p-3 bg-surface-50 flex flex-col gap-2"></div>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-batch')" class="px-4 py-2 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">취소</button>
+                <button onclick="startBatchGrade()" class="px-5 py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg text-[13px] cursor-pointer flex items-center gap-1.5">
+                    <svg class="w-4 h-4"><use href="#i-zap"/></svg> 채점 시작
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Modal -->
+    <div id="modal-reset" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[400px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in">
+            <div class="px-5 py-3.5 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-[#F04A4A]"><use href="#i-alert"/></svg>
+                <h3 class="font-bold text-[14.5px]">채점 결과 초기화 확인</h3>
+            </div>
+            <div class="p-6 text-center">
+                <p class="font-bold text-text-main text-[14px] leading-relaxed">
+                    모든 채점 기록을 삭제하시겠습니까?<br>
+                    <span class="text-[12.5px] text-stone font-normal">(답안지 이미지 및 설정은 유지됩니다)</span>
+                </p>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-reset')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">아니오</button>
+                <button onclick="executeReset()" class="px-4 py-1.5 bg-[#F04A4A] hover:brightness-110 text-white font-bold rounded-lg text-[13px] cursor-pointer">예 (초기화)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overwrite Warning Modal -->
+    <div id="modal-batch-overwrite" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[420px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in">
+            <div class="px-5 py-3.5 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-[#F04A4A]"><use href="#i-alert"/></svg>
+                <h3 class="font-bold text-[14.5px]">채점 결과 덮어쓰기 경고</h3>
+            </div>
+            <div class="p-6 text-center">
+                <p id="overwrite-modal-text" class="text-[13.5px] text-text-main font-bold whitespace-pre-wrap leading-relaxed mb-2"></p>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-batch-overwrite')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">아니오 (취소)</button>
+                <button onclick="executeBatchGradeAfterCheck()" class="px-4 py-1.5 bg-[#F04A4A] hover:brightness-110 text-white font-bold rounded-lg text-[13px] cursor-pointer">예 (덮어쓰기)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Question Delete Modal -->
+    <div id="modal-q-delete" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[380px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in">
+            <div class="px-5 py-3 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-[#F04A4A]"><use href="#i-trash"/></svg>
+                <h3 class="font-bold text-[14px]">문항 삭제 확인</h3>
+            </div>
+            <div class="p-6 text-center">
+                <p class="font-bold text-text-main text-[14px]" id="q-delete-text">문항을 삭제하시겠습니까?</p>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-q-delete')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">취소</button>
+                <button id="btn-confirm-q-delete" class="px-4 py-1.5 bg-[#F04A4A] hover:brightness-110 text-white font-bold rounded-lg text-[13px] cursor-pointer">삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Target Select Modal -->
+    <div id="modal-print-select" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[440px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in">
+            <div class="px-5 py-3.5 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-white"><use href="#i-printer"/></svg>
+                <h3 class="font-bold text-[14.5px]">성적표 인쇄 대상 선택</h3>
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <div class="flex flex-col gap-3 bg-surface-50 p-4 rounded-xl border border-line">
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="radio" name="printTarget" value="selected" checked class="chk-custom">
+                        <span class="font-bold text-[13px] text-text-main">현재 선택된 학생 인쇄</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="radio" name="printTarget" value="class" class="chk-custom">
+                        <span class="font-bold text-[13px] text-text-main">특정 학급 인쇄:</span>
+                        <select id="print-class-subselect" class="fld flex-1 px-2 py-1 text-[12.5px] font-bold"></select>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="radio" name="printTarget" value="all" class="chk-custom">
+                        <span class="font-bold text-[13px] text-text-main">전체 학급 일괄 인쇄</span>
+                    </label>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-print-select')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">취소</button>
+                <button onclick="confirmPrintWarning()" class="px-5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg text-[13px] cursor-pointer">인쇄 진행</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Warning Modal -->
+    <div id="modal-print-warning" class="hidden fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-[10001] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[450px] max-w-[92vw] overflow-hidden flex flex-col text-center animate-fade-in">
+            <div class="px-5 py-3.5 bg-[#1E293B] text-white flex items-center justify-center gap-2 flex-shrink-0">
+                <svg class="w-5 h-5 text-amber-400"><use href="#i-alert"/></svg>
+                <h3 class="font-bold text-[15px]">인쇄 전 주의사항</h3>
+            </div>
+            <div class="p-6 flex flex-col items-center">
+                <p class="text-[13.5px] text-text-main font-bold leading-relaxed mb-2">
+                    곧 인쇄 대화상자가 열립니다.<br>
+                    인쇄 창을 닫기 위해 <span class="text-[#F04A4A] underline font-black">앱 우측 상단의 [X] 버튼</span>을 누르면<br>
+                    프로그램 전체가 종료됩니다!<br><br>
+                    반드시 인쇄 창 <b>내부의 [인쇄] 또는 [취소] 버튼</b>을<br>클릭해 주세요!
+                </p>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-center gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-print-warning')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">돌아가기</button>
+                <button onclick="executeConfirmedPrint()" class="px-5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg text-[13px] cursor-pointer">확인했습니다 (인쇄 열기)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mark Design Size Modal -->
+    <div id="modal-design" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[420px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in">
+            <div class="px-5 py-3.5 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-white"><use href="#i-palette"/></svg>
+                <h3 class="font-bold text-[14.5px]">채점 마크 크기 설정</h3>
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <div>
+                    <label class="flex justify-between font-bold text-[13px] text-text-main mb-1">
+                        <span>정답 원형 (O) 크기</span>
+                        <span id="val-circle" class="text-brand-600">1.0배</span>
+                    </label>
+                    <input type="range" id="design-circle" min="0.5" max="2.0" step="0.1" class="w-full accent-brand-600" oninput="document.getElementById('val-circle').innerText = this.value + '배'">
+                </div>
+                <div>
+                    <label class="flex justify-between font-bold text-[13px] text-text-main mb-1">
+                        <span>부분점수 세모 (△) 크기</span>
+                        <span id="val-triangle" class="text-brand-600">1.0배</span>
+                    </label>
+                    <input type="range" id="design-triangle" min="0.5" max="2.0" step="0.1" class="w-full accent-brand-600" oninput="document.getElementById('val-triangle').innerText = this.value + '배'">
+                </div>
+                <div>
+                    <label class="flex justify-between font-bold text-[13px] text-text-main mb-1">
+                        <span>오답 빗금 (/) 크기</span>
+                        <span id="val-slash" class="text-brand-600">1.0배</span>
+                    </label>
+                    <input type="range" id="design-slash" min="0.5" max="2.0" step="0.1" class="w-full accent-brand-600" oninput="document.getElementById('val-slash').innerText = this.value + '배'">
+                </div>
+                <div>
+                    <label class="flex justify-between font-bold text-[13px] text-text-main mb-1">
+                        <span>총점수 크기</span>
+                        <span id="val-score" class="text-brand-600">1.0배</span>
+                    </label>
+                    <input type="range" id="design-score" min="0.5" max="2.0" step="0.1" class="w-full accent-brand-600" oninput="document.getElementById('val-score').innerText = this.value + '배'">
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-design')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">취소</button>
+                <button onclick="saveDesignSettings()" class="px-5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg text-[13px] cursor-pointer">적용하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exit App Modal -->
+    <div id="modal-exit" class="hidden fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-[99999] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[400px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in text-center">
+            <div class="px-5 py-3.5 bg-[#1E293B] text-white flex items-center justify-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-[#F04A4A]"><use href="#i-alert"/></svg>
+                <h3 class="font-bold text-[14.5px]">프로그램 종료</h3>
+            </div>
+            <div class="p-6">
+                <p class="text-[13.5px] text-text-main font-bold leading-relaxed">
+                    서술형 채점 시스템을 종료하시겠습니까?<br>
+                    <span class="text-[12px] text-stone font-normal">(진행 중인 데이터는 안전하게 자동 저장됩니다)</span>
+                </p>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-center gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-exit')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">취소</button>
+                <button onclick="closeModal('modal-exit'); if(window.pywebview) setTimeout(() => window.pywebview.api.exit_app(), 100);" class="px-5 py-1.5 bg-[#F04A4A] hover:brightness-110 text-white font-bold rounded-lg text-[13px] cursor-pointer">종료하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Image Zoom Modal -->
+    <div id="modal-zoom" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] zoom-modal" onclick="closeModal('modal-zoom')">
+        <img id="zoom-img" src="" class="max-w-[90vw] max-h-[90vh] object-contain rounded-lg border border-white/20">
+        <div class="absolute top-6 right-8 text-white/70 text-[13px] font-bold cursor-pointer">클릭하여 닫기 ✖</div>
+    </div>
+
+    <!-- Print Container (Hidden) -->
+    <div id="print-container" class="hidden"></div>
+
+    <!-- Delete All Students Modal -->
+    <div id="modal-delete-all" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-[10000] p-4">
+        <div class="bg-surface-0 rounded-2xl border border-line w-[400px] max-w-[92vw] overflow-hidden flex flex-col animate-fade-in">
+            <div class="px-5 py-3.5 bg-[#1E293B] text-white flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-[#F04A4A]"><use href="#i-trash"/></svg>
+                <h3 class="font-bold text-[14.5px]">모든 답안지 삭제</h3>
+            </div>
+            <div class="p-6 text-center">
+                <p class="text-[13.5px] text-text-main font-bold leading-relaxed">
+                    업로드된 모든 학생의 답안지와<br>
+                    채점 기록이 완전히 삭제됩니다.<br>
+                    정말 삭제하시겠습니까?
+                </p>
+            </div>
+            <div class="px-5 py-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                <button onclick="closeModal('modal-delete-all')" class="px-4 py-1.5 border border-line bg-surface-0 hover:bg-surface-50 font-bold rounded-lg text-[13px] cursor-pointer">취소</button>
+                <button onclick="executeDeleteAll()" class="px-4 py-1.5 bg-[#F04A4A] hover:brightness-110 text-white font-bold rounded-lg text-[13px] cursor-pointer">전체 삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── 토스트 알림 (하단 중앙 플로팅 캡슐) ────────────────────────── -->
+    <div id="toast-notification"
+         class="fixed bottom-8 left-1/2 -translate-x-1/2 px-5 py-2.5 bg-[#1E293B] text-white border border-white/20 rounded-full shadow-2xl z-[99999] text-[13px] font-bold flex items-center gap-2 transition-all duration-300 translate-y-10 opacity-0 pointer-events-none">
+        <svg class="w-4 h-4 text-emerald-400 flex-shrink-0"><use href="#i-check-circle"/></svg>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- ── JavaScript 로직 ───────────────────────────────────────────── -->
+    <script>
+        let qData = [];
+        let curQ = null;
+        let stuList = [];
+        let cropper = null;
+        let isPaused = false;
+        let viewQIdx = null;
+        let currentViewSIdx = null; 
+        let delTargetIdx = null;
+        let qDeleteTargetIdx = null;
+        let currentResultViewMode = 'Q';
+        let pendingBatchIndices = []; 
+
+        let designSettings = { circleSize: 1.0, triangleSize: 1.0, slashSize: 1.0, scoreSize: 1.0 };
+
+        let apiKeys = [];
+        let customModels = [];
+        let toastTimer = null;
+
+        function openExitModal() { document.getElementById('modal-exit').classList.remove('hidden'); }
+
+        window.onload = function() {
+            fetchConfig();
+            if (qData.length === 0) {
+                addQuestion();
+            }
+            
+            fetch('/api/get_autosave').then(res => res.json()).then(data => {
+                if (data && data.stuList && data.qData) {
+                    stuList = data.stuList;
+                    qData = data.qData; 
+                    if (data.designSettings) designSettings = data.designSettings;
+                    
+                    curQ = null;
+                    
+                    renderQList();       
+                    renderStuList();     
+                    updateClassFilters(); 
+                    
+                    if (document.getElementById('tab-3').classList.contains('active') || !document.getElementById('tab-3').classList.contains('hidden')) {
+                        renderResultLists();
+                    }
+                    
+                    if (qData.length > 0) {
+                        selectQ(0);
+                    }
+                    
+                    toast("답안지 영역 및 채점 기록이 복구되었습니다");
+                }
+            }).catch(e => console.log("복구 데이터 없음"));
+        };
+
+        function toast(msg) {
+            const toastEl = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-msg');
+            if (toastEl && msgEl) {
+                msgEl.innerText = msg;
+                toastEl.classList.remove('translate-y-10', 'opacity-0', 'pointer-events-none');
+                toastEl.classList.add('translate-y-0', 'opacity-100');
+                
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastEl.classList.add('translate-y-10', 'opacity-0', 'pointer-events-none');
+                    toastEl.classList.remove('translate-y-0', 'opacity-100');
+                }, 2200);
+            }
+        }
+
+        function closeModal(id) { 
+            document.getElementById(id).classList.add('hidden'); 
+        }
+
+        function switchTab(idx) {
+            document.querySelectorAll('.menu-item').forEach(el => {
+                const onclickAttr = el.getAttribute('onclick');
+                const match = onclickAttr ? onclickAttr.match(/switchTab\((\d+)\)/) : null;
+                if (match && parseInt(match[1]) === idx) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+
+            document.querySelectorAll('.content-body').forEach(el => {
+                const tabIdNum = parseInt(el.id.replace('tab-', ''));
+                if (tabIdNum === idx) { 
+                    el.classList.remove('hidden'); 
+                    el.classList.add('flex'); 
+                } else { 
+                    el.classList.add('hidden'); 
+                    el.classList.remove('flex'); 
+                }
+            });
+            
+            if (idx === 3) renderResultLists();
+            if (idx === 4) renderStatsDashboard(); 
+        }
+
+        function setResultViewMode(mode) {
+            const btnQ = document.getElementById('toggle-view-q');
+            const btnS = document.getElementById('toggle-view-s');
+            const wrapQ = document.getElementById('wrapper-q-detail');
+            const wrapS = document.getElementById('wrapper-s-detail');
+            const studentTools = document.getElementById('student-tools');
+
+            currentResultViewMode = mode;
+
+            if (mode === 'Q') {
+                btnQ.classList.add('active'); 
+                btnS.classList.remove('active');
+                wrapQ.classList.remove('hidden'); 
+                wrapQ.classList.add('flex');
+                wrapS.classList.add('hidden'); 
+                wrapS.classList.remove('flex');
+                studentTools.classList.add('hidden'); 
+                studentTools.classList.remove('flex');
+            } else {
+                btnS.classList.add('active'); 
+                btnQ.classList.remove('active');
+                wrapS.classList.remove('hidden'); 
+                wrapS.classList.add('flex');
+                wrapQ.classList.add('hidden'); 
+                wrapQ.classList.remove('flex');
+                studentTools.classList.remove('hidden'); 
+                studentTools.classList.add('flex');
+            }
+            renderResultLists();
+        }
+
+        async function fetchConfig() {
+            try {
+                const res = await fetch('/api/get_config'); 
+                const conf = await res.json();
+                apiKeys = conf.api_keys || [];
+                customModels = conf.custom_models || ["gemini-3.1-flash-lite", "gemini-3-flash-preview"];
+                renderApiKeys(); 
+                renderModels(conf.model_name);
+            } catch(e) { 
+                apiKeys = []; 
+                customModels = ["gemini-3.1-flash-lite"]; 
+                renderApiKeys(); 
+                renderModels("gemini-3.1-flash-lite"); 
+            }
+        }
+
+        function renderApiKeys() {
+            document.getElementById('key-count-badge').innerText = `${apiKeys.length} / 5`;
+            document.getElementById('api-keys-container').innerHTML = apiKeys.map((k, i) => `
+                <div class="flex items-center gap-2">
+                    <input type="password" value="${k}" oninput="apiKeys[${i}]=this.value" class="fld flex-1 px-3 py-2 text-[13px] font-bold">
+                    <button onclick="removeApiKey(${i})" class="px-3 py-2 bg-[#F04A4A]/10 hover:bg-[#F04A4A] text-[#F04A4A] hover:text-white border border-[#F04A4A]/30 rounded-lg font-bold transition-colors cursor-pointer text-[12px]">삭제</button>
+                </div>`).join('');
+        }
+
+        function addApiKeyInput() { 
+            if(apiKeys.length >= 5) return; 
+            apiKeys.push(""); 
+            renderApiKeys(); 
+        }
+
+        function removeApiKey(idx) { 
+            apiKeys.splice(idx, 1); 
+            if(apiKeys.length === 0) apiKeys.push(""); 
+            renderApiKeys(); 
+        }
+
+        function renderModels(selected) {
+            const sel = document.getElementById('setting-model');
+            sel.innerHTML = customModels.map(m => `<option value="${m}">${m}</option>`).join('');
+            if (selected && customModels.includes(selected)) {
+                sel.value = selected;
+            }
+        }
+
+        function addCustomModel() {
+            const input = document.getElementById('new-model-input'); 
+            const val = input.value.trim();
+            if(!val || customModels.includes(val)) return toast("엔진명을 확인해주세요.");
+            customModels.push(val); 
+            input.value = ""; 
+            renderModels(val); 
+            toast(`엔진이 추가되었습니다.`);
+        }
+
+        function removeCurrentModel() {
+            if(customModels.length <= 1) return toast("최소 1개 엔진은 필요합니다.");
+            customModels = customModels.filter(m => m !== document.getElementById('setting-model').value);
+            renderModels(customModels[0]);
+        }
+
+        async function saveApiKeys() {
+            const validKeys = apiKeys.filter(k => k.trim() !== "");
+            apiKeys = validKeys; 
+            renderApiKeys(); 
+
+            try {
+                const res = await fetch('/api/set_model_and_keys', {
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        model_name: document.getElementById('setting-model').value, 
+                        api_keys: validKeys, 
+                        custom_models: customModels 
+                    })
+                });
+                const data = await res.json();
+                if(data.status === 'success') {
+                    toast(`API 설정 완료! (${data.config.model_name})`);
+                }
+            } catch(e) { 
+                toast("통신 오류가 발생했습니다."); 
+            }
+        }
+
+        function addClass() {
+            const area = document.getElementById('class-area'); 
+            const nextNum = area.children.length + 1;
+            area.insertAdjacentHTML('beforeend', `
+                <div class="class-row flex items-center gap-2 bg-surface-50 p-2 rounded-lg border border-line">
+                    <input type="number" class="class-name-input fld w-14 text-center font-bold text-brand-600 py-1" value="${nextNum}" min="1">
+                    <span class="text-stone font-bold text-[12.5px]">반</span>
+                    <div class="w-px h-4 bg-line mx-1"></div>
+                    <input type="number" class="class-size-input fld w-14 text-center font-bold text-text-main py-1" value="30" min="1">
+                    <span class="text-stone text-[12.5px] font-bold">명</span>
+                    <button onclick="this.parentElement.remove()" class="ml-auto text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded font-bold px-2 py-0.5 cursor-pointer">✖</button>
+                </div>
+            `);
+        }
+
+        function addQuestion() {
+            qData.push({ 
+                title: `${qData.length + 1}번 문항`, 
+                max_score: 10, 
+                question:'', 
+                model:'', 
+                rules: "  [ 본 내용은 예시입니다. 이곳을 수정해서 사용하세요 ]\n\n 1. 이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.\n 2. (조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락거나 틀리면 무조건 0점 처리.\n 3. 맞춤법, 띄어쓰기, 문맥의 어색함 등을 이유로 감점 절대 금지. (조건 C)만 충족하면 무조건 만점 부여.", 
+                keywords: [], 
+                cropData: null 
+            }); 
+            renderQList(); 
+            selectQ(qData.length - 1); 
+        }
+        
+        function deleteQ(e, idx) {
+            e.stopPropagation(); 
+            if (qData.length <= 1) return toast("최소 1개의 문항은 남겨두어야 합니다.");
+            qDeleteTargetIdx = idx; 
+            document.getElementById('q-delete-text').innerText = `'${qData[idx].title}'을(를) 삭제하시겠습니까?`;
+            document.getElementById('modal-q-delete').classList.remove('hidden');
+            
+            document.getElementById('btn-confirm-q-delete').onclick = function() {
+                closeModal('modal-q-delete'); 
+                qData.splice(qDeleteTargetIdx, 1); 
+                qData.forEach((q, i) => { q.title = `${i + 1}번 문항`; });
+                if (curQ === qDeleteTargetIdx) {
+                    curQ = Math.max(0, qDeleteTargetIdx - 1); 
+                } else if (curQ > qDeleteTargetIdx) {
+                    curQ--;
+                }
+                renderQList(); 
+                selectQ(curQ); 
+                toast("문항이 삭제되었습니다.");
+            };
+        }
+
+        function renderQList() {
+            document.getElementById('q-list').innerHTML = qData.map((q, i) => `
+                <div class="flex justify-between items-center p-2.5 rounded-lg border border-line cursor-pointer transition-colors ${curQ === i ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="selectQ(${i})">
+                    <span class="flex-1 text-[13px]">${q.title}</span>
+                    <button onclick="deleteQ(event, ${i})" class="${curQ === i ? 'text-white/80 hover:text-white' : 'text-[#F04A4A]'} font-bold px-1.5 rounded cursor-pointer">✖</button>
+                </div>
+            `).join('');
+            document.getElementById('sel-q').innerHTML = qData.map((q, i) => `<option value="${i}">${q.title}</option>`).join('');
+        }
+
+        function selectQ(idx) {
+            try {
+                saveData(); 
+                curQ = idx; 
+                renderQList(); 
+                const q = qData[idx];
+                if (!q) return; 
+                
+                document.getElementById('q-form').classList.remove('hidden'); 
+                document.getElementById('q-title').innerText = q.title + " 세부 설정";
+                
+                const elScore = document.getElementById('inp-score');
+                const elQuest = document.getElementById('inp-quest');
+                const elModel = document.getElementById('inp-model');
+                const elRule = document.getElementById('inp-rule');
+                
+                if(elScore) elScore.value = q.max_score || 0; 
+                if(elQuest) elQuest.value = q.question || '';
+                if(elModel) elModel.value = q.model || ''; 
+                if(elRule) elRule.value = q.rules || '';
+                
+                renderKw(q.keywords || []);
+            } catch (e) {
+                console.error("문항 전환 중 에러 방어:", e);
+            }
+        }
+
+        function renderKw(keywords) {
+            document.getElementById('kw-area').innerHTML = keywords.map((k, i) => `
+                <div class="keyword-item flex items-center gap-2 bg-surface-50 p-2 rounded-lg border border-line">
+                    <input type="text" placeholder="키워드" value="${k.word}" oninput="saveData()" class="kw-w fld flex-[2] p-1.5 text-[12.5px]">
+                    <input type="number" placeholder="점수" value="${k.point}" oninput="saveData()" class="kw-p fld flex-1 p-1.5 text-[12.5px] text-center">
+                    <button onclick="deleteKw(${i})" class="text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded font-bold px-2 py-0.5 cursor-pointer">✖</button>
+                </div>
+            `).join('');
+        }
+
+        function addKeyword() { 
+            if(!qData[curQ].keywords) qData[curQ].keywords = [];
+            qData[curQ].keywords.push({word:'', point:''}); 
+            renderKw(qData[curQ].keywords); 
+            saveData(); 
+        }
+
+        function deleteKw(idx) { 
+            qData[curQ].keywords.splice(idx, 1); 
+            renderKw(qData[curQ].keywords); 
+            saveData(); 
+        }
+
+        function saveData() {
+            try {
+                if(curQ === null || !qData[curQ]) return; 
+                
+                const q = qData[curQ];
+                const elScore = document.getElementById('inp-score');
+                const elQuest = document.getElementById('inp-quest');
+                const elModel = document.getElementById('inp-model');
+                const elRule = document.getElementById('inp-rule');
+
+                if(elScore) q.max_score = elScore.value; 
+                if(elQuest) q.question = elQuest.value;
+                if(elModel) q.model = elModel.value; 
+                if(elRule) q.rules = elRule.value;
+
+                const items = document.querySelectorAll('.keyword-item');
+                q.keywords = Array.from(items).map(item => ({ 
+                    word: item.querySelector('.kw-w').value, 
+                    point: item.querySelector('.kw-p').value 
+                }));
+            } catch (e) {
+                console.error("자동 저장 중 에러 방어:", e);
+            }
+        }
+
+        async function saveSettings() {
+            saveData(); 
+            if (cropper) { 
+                qData[document.getElementById('sel-q').value].cropData = cropper.getData(); 
+            }
+            
+            const cInfo = Array.from(document.querySelectorAll('.class-row')).map(row => ({ 
+                name: row.querySelector('.class-name-input').value + '반', 
+                size: parseInt(row.querySelector('.class-size-input').value) || 0 
+            }));
+            
+            const dataStr = JSON.stringify({ 문항데이터: qData, 학급정보: cInfo }, null, 2);
+            
+            try {
+                const handle = await window.showSaveFilePicker({ 
+                    suggestedName: '채점설정.json', 
+                    types: [{ description: 'JSON', accept: {'application/json': ['.json']} }] 
+                });
+                const writable = await handle.createWritable(); 
+                await writable.write(dataStr); 
+                await writable.close(); 
+                toast("설정 저장이 완료되었습니다.");
+            } catch (err) { 
+                if (err.name !== 'AbortError') { 
+                    const a = document.createElement('a'); 
+                    a.href = "data:text/json;charset=utf-8," + encodeURIComponent(dataStr); 
+                    a.download = "채점설정.json"; 
+                    a.click(); 
+                } 
+            }
+        }
+
+        function loadSettings(input) {
+            if (!input.files[0]) return; 
+            const reader = new FileReader();
+            reader.onload = function(e) { 
+                try { 
+                    const loaded = JSON.parse(e.target.result);
+                    if (loaded.문항데이터 || loaded.qData) {
+                        qData = loaded.문항데이터 || loaded.qData;
+                        qData.forEach(q => { if (!q.keywords) q.keywords = []; });
+
+                        const classData = loaded.학급정보 || loaded.cInfo;
+                        if (classData) {
+                            const area = document.getElementById('class-area'); 
+                            area.innerHTML = '';
+                            classData.forEach(item => { 
+                                const numOnly = item.name.replace(/[^0-9]/g, '');
+                                area.insertAdjacentHTML('beforeend', `
+                                    <div class="class-row flex items-center gap-2 bg-surface-50 p-2 rounded-lg border border-line">
+                                        <input type="number" class="class-name-input fld w-14 text-center font-bold text-brand-600 py-1" value="${numOnly}" min="1">
+                                        <span class="text-stone font-bold text-[12.5px]">반</span>
+                                        <div class="w-px h-4 bg-line mx-1"></div>
+                                        <input type="number" class="class-size-input fld w-14 text-center font-bold text-text-main py-1" value="${item.size}" min="1">
+                                        <span class="text-stone text-[12.5px] font-bold">명</span>
+                                        <button onclick="this.parentElement.remove()" class="ml-auto text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded font-bold px-2 py-0.5 cursor-pointer">✖</button>
+                                    </div>
+                                `); 
+                            });
+                        }
+                    } else { 
+                        qData = loaded; 
+                        qData.forEach(q => { if (!q.keywords) q.keywords = []; });
+                    } 
+                    curQ = null; 
+                    renderQList(); 
+                    if(qData.length > 0) selectQ(0); 
+                    updateClassFilters(); 
+                    toast("설정 복원이 완료되었습니다."); 
+                } catch(err) { 
+                    toast("파일 형식 오류입니다. (과거 버전의 백업 형식과 충돌)"); 
+                } finally {
+                    input.value = "";
+                }
+            };
+            reader.readAsText(input.files[0]);
+        }
+
+        function handlePdfDrop(e) {
+            e.preventDefault(); 
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].name.toLowerCase().endsWith('.pdf')) { 
+                processPDF({ files: files, isDrop: true }); 
+            } else { 
+                toast("PDF 파일만 업로드 가능합니다."); 
+            }
+        }
+
+        async function processPDF(input) {
+            if (!input.files || !input.files[0]) return; 
+            document.getElementById('student-list').innerHTML = `<div class="p-4 text-center text-brand-600 font-bold animate-pulse text-[13px]">이미지 추출 중입니다...</div>`;
+            
+            let cConfigs = Array.from(document.querySelectorAll('.class-row')).map(row => ({ 
+                name: row.querySelector('.class-name-input').value + '반', 
+                size: parseInt(row.querySelector('.class-size-input').value) || 0 
+            }));
+            
+            const fd = new FormData(); 
+            fd.append('file', input.files[0]);
+            
+            try {
+                const res = await fetch('/api/upload_pdf', { method:'POST', body:fd }); 
+                if (!res.ok) throw new Error("서버 응답 오류");
+                const data = await res.json();
+                
+                if (data.error) {
+                    toast(data.error);
+                    document.getElementById('student-list').innerHTML = '';
+                    return;
+                }
+                
+                const backupCropData = qData.map(q => q.cropData);
+                
+                let cIdx = 0;
+                let sNum = 1;
+                
+                stuList = data.files.map((f) => {
+                    let config = cConfigs[cIdx] || {name: "기타", size: 999};
+                    f.class = config.name; 
+                    f.num = sNum; 
+                    f.name = `${config.name} ${sNum}번`; 
+                    f.results = {}; 
+                    f.totalScore = 0;
+                    sNum++; 
+                    if (sNum > config.size && cIdx < cConfigs.length - 1) { 
+                        cIdx++; 
+                        sNum = 1; 
+                    }
+                    return f;
+                });
+                
+                updateClassFilters(); 
+                renderStuList();
+                
+                qData.forEach((q, idx) => {
+                    if (backupCropData[idx]) {
+                        q.cropData = backupCropData[idx];
+                    }
+                });
+                
+                if (stuList.length > 0) {
+                    loadStudent(stuList[0].filename);
+                }
+                triggerBackendAutosave();
+            } catch (error) {
+                console.error("PDF 업로드 에러:", error);
+                toast("PDF 처리 중 오류가 발생했습니다.");
+                document.getElementById('student-list').innerHTML = '';
+            } finally {
+                if (!input.isDrop && input.value !== undefined) {
+                    input.value = "";
+                }
+            }
+        }
+
+        function updateStudentNum(idx, newNum) {
+            newNum = parseInt(newNum);
+            if (isNaN(newNum)) return renderStuList();
+            
+            let diff = newNum - stuList[idx].num;
+            if (diff === 0) return;
+            
+            let targetClass = stuList[idx].class;
+            for (let i = idx; i < stuList.length; i++) {
+                if (stuList[i].class === targetClass) {
+                    stuList[i].num += diff;
+                    stuList[i].name = `${stuList[i].class} ${stuList[i].num}번`;
+                } else {
+                    break;
+                }
+            }
+            renderStuList();
+            if (currentResultViewMode === 'S') renderResultLists();
+            triggerBackendAutosave();
+        }
+
+        function renderStuList() {
+            document.getElementById('student-list').innerHTML = stuList.map((f, i) => `
+                <div class="flex justify-between items-center px-3 py-2 bg-surface-0 border border-line rounded-lg hover:bg-surface-50 cursor-pointer" onclick="loadStudent('${f.filename}')">
+                    <span class="font-bold text-text-main flex items-center text-[12.5px]">
+                        ${f.class} 
+                        <input type="number" value="${f.num}" onchange="updateStudentNum(${i}, this.value)" onclick="event.stopPropagation()" class="fld w-12 text-center ml-2 mr-1 text-brand-600 font-bold py-0.5 text-[12px]">번
+                    </span>
+                    <button onclick="openDeleteModal(event, ${i})" class="text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded font-bold px-1.5 py-0.5 cursor-pointer">✖</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteAllStudents() {
+            if (stuList.length === 0) return toast("지울 답안지가 없습니다.");
+            document.getElementById('modal-delete-all').classList.remove('hidden'); 
+        }
+
+        function executeDeleteAll() {
+            closeModal('modal-delete-all');
+            stuList = []; 
+            updateClassFilters(); 
+            renderStuList(); 
+            fetch('/api/clear_autosave', { method: 'POST' });
+            if (cropper) { 
+                cropper.destroy(); 
+                cropper = null; 
+            } 
+            document.getElementById('viewer').src = "";
+            refreshOverallProgress(); 
+            toast("모든 답안지가 삭제되었습니다.");
+        }
+
+        function refreshOverallProgress() {
+            if (stuList.length === 0 || qData.length === 0) {
+                document.querySelectorAll('.progress-text').forEach(el => el.innerText = "대기 중");
+                document.querySelectorAll('.progress-bar').forEach(el => el.style.width = "0%");
+                return;
+            }
+            
+            const validQs = qData.map((q, i) => ({...q, idx: i})).filter(q => q.cropData);
+            if (validQs.length === 0) return;
+
+            const totalTasks = stuList.length * validQs.length;
+            let completed = 0;
+
+            validQs.forEach(q => {
+                stuList.forEach(st => {
+                    if (st.results && st.results[q.idx] && st.results[q.idx].score !== undefined && st.results[q.idx].score !== "보류") {
+                        completed++;
+                    }
+                });
+            });
+
+            const percent = totalTasks > 0 ? Math.floor((completed / totalTasks) * 100) : 0;
+            document.querySelectorAll('.progress-bar').forEach(el => el.style.width = percent + '%');
+            document.querySelectorAll('.progress-text').forEach(el => el.innerText = `${completed}/${totalTasks} 완료`);
+        }
+
+        function openDeleteModal(e, idx) { 
+            e.stopPropagation(); 
+            delTargetIdx = idx; 
+            document.getElementById('modal-delete-opt').classList.remove('hidden'); 
+        }
+
+        function executeDelete(mode) {
+            if (delTargetIdx === null) return; 
+            stuList.splice(delTargetIdx, 1);
+            
+            if (mode === 'pull') {
+                let cConfigs = Array.from(document.querySelectorAll('.class-row')).map(row => ({ 
+                    name: row.querySelector('.class-name-input').value + '반', 
+                    size: parseInt(row.querySelector('.class-size-input').value) || 0 
+                }));
+                let cIdx = 0;
+                let sNum = 1;
+                stuList.forEach(st => {
+                    let config = cConfigs[cIdx] || {name: "기타", size: 999};
+                    st.class = config.name; 
+                    st.num = sNum; 
+                    st.name = `${config.name} ${sNum}번`;
+                    sNum++; 
+                    if (sNum > config.size && cIdx < cConfigs.length - 1) { 
+                        cIdx++; 
+                        sNum = 1; 
+                    }
+                });
+            }
+            closeModal('modal-delete-opt'); 
+            updateClassFilters(); 
+            renderStuList();
+            triggerBackendAutosave();
+            toast("삭제 및 번호 재정렬 완료.");
+        }
+
+        function loadStudent(fn) { 
+            const img = document.getElementById('viewer'); 
+            img.src = `/static/uploads/${fn}`; 
+            
+            if (cropper) { 
+                cropper.destroy(); 
+            } 
+            
+            img.onload = () => { 
+                cropper = new Cropper(img, { 
+                    viewMode: 1, 
+                    autoCropArea: 0.3, 
+                    dragMode: 'crop',
+                    zoomable: false,
+                    zoomOnWheel: false,
+                    toggleDragModeOnDblclick: false,
+                    ready: changeQSelection
+                }); 
+            }; 
+        }
+
+        function changeQSelection() { 
+            if(!cropper) return; 
+            const q = qData[document.getElementById('sel-q').value]; 
+            if (q && q.cropData) {
+                cropper.setData(q.cropData); 
+            }
+        }
+
+        function saveCrop() { 
+            if (!cropper) return; 
+            qData[document.getElementById('sel-q').value].cropData = cropper.getData(); 
+            triggerBackendAutosave();
+            toast(`✔️ 답안 영역 지정 완료!`); 
+        }
+
+        async function testGrade() {
+            if(!cropper) return toast("먼저 학생 답안지를 불러와주세요.");
+            const q = qData[document.getElementById('sel-q').value];
+            document.getElementById('test-result').classList.remove('hidden'); 
+            document.getElementById('test-score').innerText = "AI 분석 중... ⏳";
+            document.getElementById('test-reason').innerText = ""; 
+            
+            cropper.getCroppedCanvas().toBlob(async (blob) => {
+                const fd = new FormData(); 
+                fd.append('file', blob); 
+                fd.append('rubric', JSON.stringify(q));
+                try { 
+                    const res = await fetch('/api/grade_cropped', { method:'POST', body:fd }); 
+                    if(!res.ok) throw new Error("서버 에러");
+                    const result = await res.json();
+                    document.getElementById('test-score').innerText = (result.score !== undefined ? result.score : "오류") + " 점"; 
+                    document.getElementById('test-reason').innerText = result.reason || "알 수 없는 오류 발생";
+                } catch(e) { 
+                    document.getElementById('test-score').innerText = "오류"; 
+                    document.getElementById('test-reason').innerText = "통신에 실패했습니다. (API 키나 네트워크를 확인하세요)";
+                }
+            });
+        }
+
+        function applyMarkup(text, wrongWords, ambiguousWords) {
+            if (!text) return "인식된 글자가 없습니다.";
+            let result = text;
+            
+            const escapeHtml = (str) => str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+            result = escapeHtml(result);
+
+            const wordsToMarkup = [];
+            const blackList = ["span", "class", "markup", "wrong", "ambiguous", "div", "id"];
+            
+            (wrongWords || []).forEach(w => { 
+                if (w && w.trim() && !blackList.includes(w.toLowerCase())) {
+                    wordsToMarkup.push({ word: escapeHtml(w), type: 'wrong' }); 
+                }
+            });
+            (ambiguousWords || []).forEach(w => { 
+                if (w && w.trim() && !blackList.includes(w.toLowerCase())) {
+                    wordsToMarkup.push({ word: escapeHtml(w), type: 'ambiguous' }); 
+                }
+            });
+            
+            wordsToMarkup.sort((a, b) => b.length - a.length);
+
+            wordsToMarkup.forEach(item => {
+                const escapedWord = item.word.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                if (!escapedWord) return;
+                try {
+                    const regex = new RegExp(escapedWord + '(?![^<>]*>)', 'g');
+                    result = result.replace(regex, `##${item.type.toUpperCase()}_START##$&##${item.type.toUpperCase()}_END##`);
+                } catch(e) {}
+            });
+
+            result = result.split('##WRONG_START##').join('<span class="markup-wrong">');
+            result = result.split('##WRONG_END##').join('</span>');
+            result = result.split('##AMBIGUOUS_START##').join('<span class="markup-ambiguous">');
+            result = result.split('##AMBIGUOUS_END##').join('</span>');
+            
+            return result;
+        }
+
+        function togglePause() {
+            const btn = document.getElementById('btn-pause-toggle');
+            if (isPaused) {
+                isPaused = false;
+                btn.innerHTML = `<svg class="w-3.5 h-3.5"><use href="#i-pause"/></svg><span>채점 일시 정지</span>`;
+                btn.classList.replace('bg-sky-50', 'bg-amber-50');
+                btn.classList.replace('hover:bg-sky-100', 'hover:bg-amber-100');
+                btn.classList.replace('text-sky-800', 'text-amber-800');
+                btn.classList.replace('border-sky-300', 'border-amber-300');
+            } else {
+                isPaused = true;
+                btn.innerHTML = `<svg class="w-3.5 h-3.5"><use href="#i-play"/></svg><span>이어서 채점</span>`;
+                btn.classList.replace('bg-amber-50', 'bg-sky-50');
+                btn.classList.replace('hover:bg-amber-100', 'hover:bg-sky-100');
+                btn.classList.replace('text-amber-800', 'text-sky-800');
+                btn.classList.replace('border-amber-300', 'border-sky-300');
+                toast("잠시 후 채점이 일시 정지됩니다");
+            }
+        }
+
+        function openResetModal() { 
+            document.getElementById('modal-reset').classList.remove('hidden'); 
+        }
+
+        function executeReset() {
+            closeModal('modal-reset');
+            stuList.forEach(st => { 
+                st.results = {}; 
+                st.totalScore = 0; 
+            });
+            document.querySelectorAll('.progress-text').forEach(el => el.innerText = "대기 중");
+            document.querySelectorAll('.progress-bar').forEach(el => el.style.width = "0%");
+            document.getElementById('q-detail-content').innerHTML = '';
+            document.getElementById('s-detail-content').innerHTML = '';
+            viewQIdx = null; 
+            renderResultLists();
+            
+            fetch('/api/clear_autosave', { method: 'POST' }); 
+            toast("초기화 완료 (임시 저장 파일 완전 삭제됨)");
+        }
+
+        function openBatchGradeModal() { 
+            if (stuList.length === 0) return toast("학생 답안지를 먼저 불러와주세요."); 
+            
+            const validQs = qData.map((q, i) => ({...q, idx: i})).filter(q => q.cropData);
+            if (validQs.length === 0) return toast("답안 영역이 지정된 문항이 없습니다.");
+            
+            document.getElementById('batch-stu-count').innerText = stuList.length; 
+            document.getElementById('batch-q-list').innerHTML = validQs.map(q => `
+                <label class="flex items-center gap-3 p-2.5 bg-surface-0 border border-line rounded-lg cursor-pointer">
+                    <input type="checkbox" value="${q.idx}" checked class="chk-custom batch-q-checkbox">
+                    <span class="font-bold text-[13px] text-text-main">${q.title}</span>
+                </label>
+            `).join('');
+            document.getElementById('modal-batch').classList.remove('hidden'); 
+        }
+
+        async function startBatchGrade() {
+            const checkedBoxes = document.querySelectorAll('.batch-q-checkbox:checked');
+            if (checkedBoxes.length === 0) return toast("문항 선택 필수.");
+            
+            const selectedIndices = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+            pendingBatchIndices = selectedIndices; 
+
+            let hasExisting = false;
+            let existingTitles = [];
+            for (let j of selectedIndices) {
+                for (let st of stuList) {
+                    if (st.results && st.results[j] && st.results[j].score !== undefined && st.results[j].score !== "보류") {
+                        hasExisting = true;
+                        if(!existingTitles.includes(qData[j].title)) existingTitles.push(qData[j].title);
+                        break; 
+                    }
+                }
+            }
+            
+            if (hasExisting) {
+                document.getElementById('overwrite-modal-text').innerText = `${existingTitles.join(", ")}의 채점 결과가 이미 있습니다.\n새로 채점하여 덮어쓰기를 진행하시겠습니까?`;
+                document.getElementById('modal-batch-overwrite').classList.remove('hidden');
+            } else {
+                executeBatchGradeAfterCheck();
+            }
+        }
+
+        async function executeBatchGradeAfterCheck() {
+            closeModal('modal-batch-overwrite');
+            closeModal('modal-batch'); 
+            switchTab(3); 
+            
+            isPaused = false; 
+            const btn = document.getElementById('btn-pause-toggle');
+            btn.innerHTML = `<svg class="w-3.5 h-3.5"><use href="#i-pause"/></svg><span>채점 일시 정지</span>`;
+
+            for (let st of stuList) { 
+                if (st.totalScore === undefined) { 
+                    st.results = {}; 
+                    st.totalScore = 0; 
+                } 
+            }
+            renderResultLists();
+            
+            const totalTasks = stuList.length * pendingBatchIndices.length; 
+            let completed = 0;
+
+            for (let j of pendingBatchIndices) {
+                const q = qData[j];
+                for (let i = 0; i < stuList.length; i++) {
+                    if (isPaused) { 
+                        while(isPaused) { 
+                            await new Promise(r => setTimeout(r, 1000)); 
+                        } 
+                    }
+                    
+                    let st = stuList[i];
+
+                    const img = new Image(); 
+                    img.src = `/static/uploads/${st.filename}`; 
+                    await new Promise(r => img.onload = r);
+                    
+                    const canvas = document.createElement('canvas'); 
+                    canvas.width = q.cropData.width; 
+                    canvas.height = q.cropData.height;
+                    canvas.getContext('2d').drawImage(img, q.cropData.x, q.cropData.y, q.cropData.width, q.cropData.height, 0, 0, q.cropData.width, q.cropData.height);
+                    
+                    const croppedUrl = canvas.toDataURL("image/png"); 
+                    const blob = await new Promise(r => canvas.toBlob(r));
+                    
+                    const fd = new FormData(); 
+                    fd.append('file', blob); 
+                    fd.append('rubric', JSON.stringify(q));
+                    
+                    try { 
+                        const res = await fetch('/api/grade_cropped', { method:'POST', body:fd }); 
+                        const r = await res.json(); 
+                        st.results[j] = r; 
+                        st.results[j].cropped_image = croppedUrl; 
+                    } catch(e) { 
+                        st.results[j] = {score: "보류", reason: "통신 실패", ocr_text: "", wrong: [], ambiguous: [], cropped_image: croppedUrl}; 
+                    }
+
+                    st.totalScore = 0;
+                    Object.values(st.results).forEach(r => { 
+                        if (r.score !== "보류") {
+                            st.totalScore += parseInt(r.score || 0); 
+                        }
+                    });
+
+                    completed++;
+                    document.querySelectorAll('.progress-bar').forEach(el => el.style.width = Math.floor((completed / totalTasks) * 100) + '%');
+                    document.querySelectorAll('.progress-text').forEach(el => el.innerText = `${completed}/${totalTasks} 완료`);
+                    
+                    triggerBackendAutosave();
+                    if (currentResultViewMode === 'Q' && viewQIdx === j) renderResultLists(); 
+                    if (currentResultViewMode === 'S') renderResultLists();
+                }
+            }
+        }
+
+        function renderResultLists() {
+            const sidebar = document.getElementById('unified-sidebar-list');
+            if (currentResultViewMode === 'Q') {
+                sidebar.innerHTML = qData.map((q, j) => {
+                    if(!q.cropData) return '';
+                    return `
+                        <div class="question-item px-3.5 py-2.5 rounded-lg border border-line cursor-pointer font-bold text-[13px] transition-colors ${viewQIdx === j ? 'bg-brand-600 text-white' : 'bg-surface-0 hover:bg-surface-50 text-text-main'}" onclick="viewQDetail(${j})">
+                            ${q.title}
+                        </div>
+                    `;
+                }).join('');
+                if (viewQIdx !== null && viewQIdx < qData.length) viewQDetail(viewQIdx);
+            } else {
+                const filterVal = document.getElementById('s-class-filter').value || '전체';
+                const targetList = (filterVal === '전체') ? stuList : stuList.filter(s => s.class === filterVal);
+                
+                sidebar.innerHTML = targetList.map((st) => {
+                    const originalIdx = stuList.indexOf(st);
+                    const isPending = Object.values(st.results).some(r => r.score === "보류");
+                    let badgeHtml = `<span class="px-2 py-0.5 bg-surface-100 text-stone text-[11px] rounded font-bold border border-line">대기</span>`;
+                    if (Object.keys(st.results).length > 0) {
+                        if (isPending) {
+                            badgeHtml = `<span class="px-2 py-0.5 bg-[#F04A4A]/10 text-[#F04A4A] border border-[#F04A4A]/30 text-[11px] rounded font-bold">보류</span>`;
+                        } else {
+                            badgeHtml = `<span class="px-2 py-0.5 bg-brand-50 text-brand-600 border border-brand-200 text-[11px] rounded font-bold">${st.totalScore}점</span>`;
+                        }
+                    }
+                    return `
+                        <div class="student-item flex justify-between items-center px-3.5 py-2.5 bg-surface-0 border border-line rounded-lg hover:bg-surface-50 cursor-pointer transition-colors" onclick="viewSDetail(${originalIdx})">
+                            <span class="font-bold text-text-main text-[13px]">${st.name}</span>
+                            ${badgeHtml}
+                        </div>
+                    `;
+                }).join(''); 
+            }
+        }
+
+        function viewQDetail(qIdx) {
+            viewQIdx = qIdx; 
+            const q = qData[qIdx];
+            if (!q) return;
+            
+            document.querySelectorAll('.question-item').forEach((el, i) => { 
+                if(i === qIdx) {
+                    el.classList.remove('bg-surface-0', 'text-text-main');
+                    el.classList.add('bg-brand-600', 'text-white');
+                } else {
+                    el.classList.remove('bg-brand-600', 'text-white');
+                    el.classList.add('bg-surface-0', 'text-text-main');
+                }
+            });
+            document.getElementById('q-detail-title').innerText = `${q.title} 상세 결과`;
+            
+            const classes = [...new Set(stuList.map(s => s.class))];
+            document.getElementById('q-filter-area').innerHTML = classes.map(c => `
+                <button class="px-2.5 py-1 bg-surface-100 hover:bg-surface-200 text-stone rounded-md text-[12px] font-bold border border-line cursor-pointer" onclick="filterQDetail('${c}', ${qIdx})">${c}</button>
+            `).join('') + `
+                <button class="px-2.5 py-1 bg-brand-600 text-white rounded-md text-[12px] font-bold cursor-pointer" onclick="filterQDetail('전체', ${qIdx})">전체</button>
+            `;
+            filterQDetail('전체', qIdx);
+        }
+
+        function filterQDetail(className, qIdx) {
+            const listDiv = document.getElementById('q-detail-content');
+            const targetList = (className === '전체') ? stuList : stuList.filter(s => s.class === className);
+            
+            listDiv.innerHTML = targetList.map((st) => {
+                const stIdx = stuList.indexOf(st); 
+                const res = st.results[qIdx];
+                if (!res) {
+                    return `
+                        <div class="bg-surface-0 p-4 rounded-xl border border-line flex justify-between items-center">
+                            <b class="text-text-main text-[13.5px]">${st.name}</b>
+                            <span class="text-stone font-bold text-[12px]">대기 중</span>
+                        </div>
+                    `;
+                }
+
+                const imgTag = res.cropped_image ? `
+                    <img onclick="openZoom(this.src)" src="${res.cropped_image}" class="cursor-zoom-in w-full max-h-48 object-contain rounded-lg border border-line hover:opacity-85">
+                ` : `
+                    <div class="text-stone p-6">이미지 없음</div>
+                `;
+                const scoreColor = res.score === '보류' ? 'text-[#F04A4A]' : 'text-brand-600';
+                
+                return `
+                    <div class="bg-surface-0 p-5 rounded-xl border border-line">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-bold text-[14px] text-text-main flex items-center gap-2">
+                                <span>${st.name}</span>
+                            </h3>
+                            <span class="text-[12px] text-stone font-semibold">만점: ${qData[qIdx].max_score}점</span>
+                        </div>
+                        <div class="bg-surface-50 rounded-lg p-3 text-center mb-3 border border-dashed border-line flex justify-center">
+                            ${imgTag}
+                        </div>
+                        <div class="flex gap-3 items-stretch bg-surface-50 p-3 rounded-lg border border-line">
+                            <div class="flex-1 flex flex-col w-0">
+                                <label class="text-[12px] font-bold text-stone mb-1">판독된 텍스트 (수정가능)</label>
+                                <div id="ov-ocr-${stIdx}-${qIdx}" contenteditable="true" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="flex-1 fld p-2.5 text-[12.5px] outline-none overflow-y-auto max-h-24 min-h-[5.5rem] leading-relaxed">${applyMarkup(res.ocr_text, res.wrong, res.ambiguous)}</div>
+                            </div>
+                            <div class="flex-1 flex flex-col w-0">
+                                <label class="text-[12px] font-bold text-stone mb-1">사유 (수정가능)</label>
+                                <textarea id="ov-rs-${stIdx}-${qIdx}" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="flex-1 fld p-2.5 text-[12.5px] outline-none resize-none leading-relaxed">${res.reason}</textarea>
+                            </div>
+                            <div class="w-[85px] flex flex-col shrink-0">
+                                <label class="text-[12px] font-bold text-stone text-center mb-1">최종 점수</label>
+                                <input type="text" id="ov-sc-${stIdx}-${qIdx}" value="${res.score}" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="fld text-center font-bold text-[18px] ${scoreColor} h-full">
+                            </div>
+                            <button onclick="overrideScore(${stIdx}, ${qIdx})" class="px-4 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center">저장</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSResultList() { 
+            if (currentResultViewMode === 'S') renderResultLists(); 
+        }
+        
+        function viewSDetail(idx) {
+            document.querySelectorAll('.student-item').forEach((el) => {
+                el.classList.remove('bg-brand-50', 'border-brand-300');
+            });
+            const st = stuList[idx]; 
+            
+            currentViewSIdx = idx; 
+
+            document.getElementById('s-detail-title').innerText = `${st.name} 상세 결과`;
+            
+            const listDiv = document.getElementById('s-detail-content'); 
+            listDiv.innerHTML = '';
+            if (Object.keys(st.results).length === 0) { 
+                listDiv.innerHTML = '<div class="text-stone p-6 text-center font-bold text-[13px]">아직 채점되지 않았습니다.</div>'; 
+                return; 
+            }
+
+            qData.forEach((q, j) => {
+                if (!st.results[j]) return; 
+                const res = st.results[j]; 
+                const imgTag = res.cropped_image ? `
+                    <img onclick="openZoom(this.src)" src="${res.cropped_image}" class="cursor-zoom-in w-full max-h-48 object-contain rounded-lg border border-line hover:opacity-85">
+                ` : `
+                    <div class="text-stone p-6">이미지 없음</div>
+                `;
+                const scoreColor = res.score === '보류' ? 'text-[#F04A4A]' : 'text-brand-600';
+                
+                listDiv.innerHTML += `
+                    <div class="bg-surface-0 p-5 rounded-xl border border-line">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-bold text-[14px] text-text-main">${q.title}</h3>
+                            <span class="text-[12px] text-stone font-semibold">만점: ${q.max_score}점</span>
+                        </div>
+                        <div class="bg-surface-50 rounded-lg p-3 text-center mb-3 border border-dashed border-line flex justify-center">
+                            ${imgTag}
+                        </div>
+                        <div class="flex gap-3 items-stretch bg-surface-50 p-3 rounded-lg border border-line">
+                            <div class="flex-1 flex flex-col w-0">
+                                <label class="text-[12px] font-bold text-stone mb-1">판독된 텍스트 (수정가능)</label>
+                                <div id="ov-ocr-s-${idx}-${j}" contenteditable="true" onkeydown="handleShortcut(event, ${idx}, ${j})" class="flex-1 fld p-2.5 text-[12.5px] outline-none overflow-y-auto max-h-24 min-h-[5.5rem] leading-relaxed">${applyMarkup(res.ocr_text, res.wrong, res.ambiguous)}</div>
+                            </div>
+                            <div class="flex-1 flex flex-col w-0">
+                                <label class="text-[12px] font-bold text-stone mb-1">사유 (수정가능)</label>
+                                <textarea id="ov-rs-s-${idx}-${j}" onkeydown="handleShortcut(event, ${idx}, ${j})" class="flex-1 fld p-2.5 text-[12.5px] outline-none resize-none leading-relaxed">${res.reason}</textarea>
+                            </div>
+                            <div class="w-[85px] flex flex-col shrink-0">
+                                <label class="text-[12px] font-bold text-stone text-center mb-1">최종 점수</label>
+                                <input type="text" id="ov-sc-s-${idx}-${j}" value="${res.score}" onkeydown="handleShortcut(event, ${idx}, ${j})" class="fld text-center font-bold text-[18px] ${scoreColor} h-full">
+                            </div>
+                            <button onclick="overrideScore(${idx}, ${j})" class="px-4 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center">저장</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function handleShortcut(e, stIdx, qIdx) { 
+            if (e.key === 'Enter' || (e.ctrlKey && e.key === 's')) { 
+                e.preventDefault(); 
+                overrideScore(stIdx, qIdx); 
+            } 
+        }
+
+        function overrideScore(stIdx, qIdx) {
+            const st = stuList[stIdx]; 
+            const scInput = document.getElementById(`ov-sc-${stIdx}-${qIdx}`) || document.getElementById(`ov-sc-s-${stIdx}-${qIdx}`);
+            const rsInput = document.getElementById(`ov-rs-${stIdx}-${qIdx}`) || document.getElementById(`ov-rs-s-${stIdx}-${qIdx}`);
+            const ocrInput = document.getElementById(`ov-ocr-${stIdx}-${qIdx}`) || document.getElementById(`ov-ocr-s-${stIdx}-${qIdx}`);
+            
+            st.results[qIdx].score = (scInput.value === "보류") ? "보류" : parseInt(scInput.value || 0); 
+            st.results[qIdx].reason = rsInput.value;
+            
+            if (ocrInput) {
+                st.results[qIdx].ocr_text = ocrInput.innerText;
+            }
+            st.totalScore = 0; 
+            
+            Object.values(st.results).forEach(r => { 
+                if (r.score !== "보류") {
+                    st.totalScore += parseInt(r.score || 0); 
+                }
+            });
+            
+            triggerBackendAutosave();
+            renderResultLists(); 
+            
+            if (currentResultViewMode === 'Q' && viewQIdx === qIdx) viewQDetail(qIdx); 
+            if (currentResultViewMode === 'S') viewSDetail(stIdx);
+            
+            toast("수동 채점 결과가 저장되었습니다.");
+        }
+
+        function updateClassFilters() {
+            const uniqueClasses = [...new Set(stuList.map(s => s.class))].sort();
+            let optionsHtml = `<option value="전체">전체 학급 보기</option>`;
+            let printOptionsHtml = ``; 
+            uniqueClasses.forEach(c => { 
+                optionsHtml += `<option value="${c}">${c}</option>`; 
+                printOptionsHtml += `<option value="${c}">${c}</option>`; 
+            });
+            document.getElementById('s-class-filter').innerHTML = optionsHtml;
+            const printSubselect = document.getElementById('print-class-subselect');
+            if (printSubselect) printSubselect.innerHTML = printOptionsHtml;
+        }
+
+        async function saveResults() {
+            if(stuList.length === 0 || stuList[0].totalScore === undefined) return toast("저장할 채점 결과가 없습니다.");
+            const dataStr = JSON.stringify(stuList, null, 2);
+            try {
+                const handle = await window.showSaveFilePicker({ 
+                    suggestedName: '답안지영역_및_서술형채점결과.json', 
+                    types: [{ description: 'JSON', accept: {'application/json': ['.json']} }] 
+                });
+                const writable = await handle.createWritable(); 
+                await writable.write(dataStr); 
+                await writable.close(); 
+                toast("채점 결과가 백업되었습니다.");
+            } catch (err) { 
+                if (err.name !== 'AbortError') { 
+                    const a = document.createElement('a'); 
+                    a.href = "data:text/json;charset=utf-8," + encodeURIComponent(dataStr); 
+                    a.download = "답안지영역_및_서술형채점결과.json"; 
+                    a.click(); 
+                } 
+            }
+        }
+
+        function loadResults(input) {
+            if (!input || !input.files || input.files.length === 0) return;
+            const file = input.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const parsedData = JSON.parse(e.target.result);
+                    if (Array.isArray(parsedData)) {
+                        stuList = parsedData; 
+                        updateClassFilters(); 
+                        viewQIdx = null; 
+                        renderResultLists();
+                        refreshOverallProgress(); 
+                        try {
+                            triggerBackendAutosave();
+                        } catch(storageErr) {}
+                        
+                        toast("🎉 데이터 복원이 안전하게 완료되었습니다.");
+                    } else {
+                        toast("⚠️ 올바른 백업 형식이 아닙니다.");
+                    }
+                } catch(err) { 
+                    toast("⚠️ [1번 탭]의 '채점 기준 설정' 파일을 먼저 불러와주셨는지 확인해주세요."); 
+                } finally { 
+                    document.getElementById('load-res-master').value = ""; 
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        async function exportExcel() {
+            if (stuList.length === 0 || stuList[0].totalScore === undefined) return toast("추출할 결과가 없습니다.");
+            
+            document.querySelectorAll('.progress-text').forEach(el => el.innerText = "엑셀 빌드 중...");
+            let excelData = [];
+            stuList.forEach(st => {
+                const isPending = Object.values(st.results).some(r => r.score === "보류");
+                let row = { 
+                    '소속': st.class, 
+                    '학생명': st.name, 
+                    '총점': isPending ? "보류(확인요망)" : st.totalScore 
+                };
+                qData.forEach((q, j) => { 
+                    if (st.results[j]) { 
+                        row[`${q.title} 점수`] = st.results[j].score; 
+                        row[`${q.title} 사유`] = st.results[j].reason; 
+                        row[`${q.title} 판독내용`] = st.results[j].ocr_text; 
+                    } 
+                });
+                excelData.push(row);
+            });
+
+            try {
+                const res = await fetch('/api/export_excel', { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify(excelData) 
+                });
+                if (!res.ok) throw new Error("엑셀 생성 실패"); 
+                const blob = await res.blob();
+                
+                try {
+                    const handle = await window.showSaveFilePicker({ 
+                        suggestedName: '서술형_채점결과_분석본.xlsx', 
+                        types: [{ description: 'Excel', accept: {'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx']} }] 
+                    });
+                    const writable = await handle.createWritable(); 
+                    await writable.write(blob); 
+                    await writable.close(); 
+                    document.querySelectorAll('.progress-text').forEach(el => el.innerText = "엑셀 저장 완료"); 
+                    toast("엑셀 추출이 완료되었습니다.");
+                } catch (err) { 
+                    if (err.name !== 'AbortError') { 
+                        const url = window.URL.createObjectURL(blob); 
+                        const a = document.createElement('a'); 
+                        a.href = url; 
+                        a.download = '서술형_채점결과_분석본.xlsx'; 
+                        document.body.appendChild(a); 
+                        a.click(); 
+                        a.remove(); 
+                        window.URL.revokeObjectURL(url); 
+                    }
+                }
+            } catch(e) { 
+                toast("엑셀 생성 중 오류 발생."); 
+            }
+        }
+
+        function renderStatsDashboard() {
+            const container = document.getElementById('stats-widget-container'); 
+            const tbody = document.getElementById('stats-table-body');
+            
+            if (stuList.length === 0) { 
+                container.innerHTML = `<div class="col-span-3 text-center p-8 text-stone font-bold text-[13px]">데이터가 존재하지 않습니다.</div>`; 
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-stone">학급 정보를 등록하세요.</td></tr>`; 
+                return; 
+            }
+
+            let scores = stuList.map(s => Object.values(s.results).some(r => r.score === '보류') ? 0 : parseInt(s.totalScore || 0));
+            let totalAvg = (scores.reduce((a, b) => a + b, 0) / stuList.length).toFixed(2); 
+            let maxGlobal = Math.max(...scores);
+            
+            container.innerHTML = `
+                <div class="bg-surface-50 p-5 rounded-xl border border-line text-center flex flex-col items-center justify-center">
+                    <span class="text-[13px] text-stone font-bold mb-1">학년 평균</span>
+                    <b class="text-2xl font-black text-brand-600">${totalAvg} 점</b>
+                </div>
+                <div class="bg-surface-50 p-5 rounded-xl border border-line text-center flex flex-col items-center justify-center">
+                    <span class="text-[13px] text-stone font-bold mb-1">최고 총점</span>
+                    <b class="text-2xl font-black text-emerald-600">${maxGlobal} 점</b>
+                </div>
+                <div class="bg-surface-50 p-5 rounded-xl border border-line text-center flex flex-col items-center justify-center">
+                    <span class="text-[13px] text-stone font-bold mb-1">채점 인원</span>
+                    <b class="text-2xl font-black text-text-main">${stuList.length} 명</b>
+                </div>
+            `;
+
+            const qContainer = document.getElementById('q-pass-rate-container'); 
+            let qHtml = "";
+            
+            qData.forEach((q, j) => {
+                if(!q.cropData) return; 
+                let totalEvaluated = 0;
+                let passedCount = 0;
+                stuList.forEach(st => { 
+                    if (st.results && st.results[j] && st.results[j].score !== undefined && st.results[j].score !== "보류") { 
+                        totalEvaluated++; 
+                        if (parseInt(st.results[j].score) === parseInt(q.max_score)) {
+                            passedCount++; 
+                        }
+                    } 
+                });
+                let passRate = totalEvaluated > 0 ? Math.round((passedCount / totalEvaluated) * 100) : 0;
+                qHtml += `
+                    <div class="bg-surface-50 p-3.5 rounded-lg border border-line">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="font-bold text-[13px] text-text-main">${q.title} 통과율</span>
+                            <span class="text-[13px] font-black text-brand-600">${passRate}%</span>
+                        </div>
+                        <div class="w-full bg-surface-200 h-2 rounded-full overflow-hidden border border-line">
+                            <div class="bg-brand-600 h-full" style="width: ${passRate}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+            qContainer.innerHTML = qHtml || `<div class="col-span-2 text-stone font-bold p-3 text-center text-[13px]">데이터가 부족합니다.</div>`;
+
+            const uniqueClasses = [...new Set(stuList.map(s => s.class))].sort(); 
+            let tableRowsHtml = "";
+            
+            uniqueClasses.forEach(cls => {
+                let clsStus = stuList.filter(s => s.class === cls); 
+                let clsScores = clsStus.map(s => Object.values(s.results).some(r => r.score === '보류') ? 0 : parseInt(s.totalScore || 0));
+                let clsSum = clsScores.reduce((a, b) => a + b, 0); 
+                let clsAvg = (clsSum / clsStus.length).toFixed(2);
+                tableRowsHtml += `
+                    <tr class="hover:bg-surface-50">
+                        <td class="p-2.5 text-center font-bold text-brand-600">${cls}</td>
+                        <td class="p-2.5 text-center">${clsStus.length}</td>
+                        <td class="p-2.5 text-center font-bold text-emerald-600">${Math.max(...clsScores)}</td>
+                        <td class="p-2.5 text-center font-bold text-[#F04A4A]">${Math.min(...clsScores)}</td>
+                        <td class="p-2.5 text-center font-black">${clsAvg} 점</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = tableRowsHtml;
+        }
+
+        function openZoom(src) { 
+            if(!src) return; 
+            document.getElementById('zoom-img').src = src; 
+            const m = document.getElementById('modal-zoom'); 
+            m.classList.remove('hidden'); 
+            setTimeout(() => m.style.opacity = '1', 10); 
+        }
+
+        function openDesignModal() {
+            document.getElementById('design-circle').value = designSettings.circleSize;
+            document.getElementById('val-circle').innerText = designSettings.circleSize + '배';
+            
+            let triSize = designSettings.triangleSize || 1.0;
+            document.getElementById('design-triangle').value = triSize;
+            document.getElementById('val-triangle').innerText = triSize + '배';
+
+            document.getElementById('design-slash').value = designSettings.slashSize;
+            document.getElementById('val-slash').innerText = designSettings.slashSize + '배';
+            
+            document.getElementById('design-score').value = designSettings.scoreSize;
+            document.getElementById('val-score').innerText = designSettings.scoreSize + '배';
+            
+            document.getElementById('modal-design').classList.remove('hidden');
+        }
+
+        function saveDesignSettings() {
+            designSettings.circleSize = parseFloat(document.getElementById('design-circle').value);
+            designSettings.triangleSize = parseFloat(document.getElementById('design-triangle').value); 
+            designSettings.slashSize = parseFloat(document.getElementById('design-slash').value);
+            designSettings.scoreSize = parseFloat(document.getElementById('design-score').value);
+            
+            closeModal('modal-design');
+            triggerBackendAutosave();
+            toast("채점 마크 변경 적용 완료!");
+        }
+        
+        function openPrintModal() { 
+            if (stuList.length === 0) return toast("데이터가 없습니다."); 
+            document.getElementById('modal-print-select').classList.remove('hidden'); 
+        }
+
+        function confirmPrintWarning() {
+            closeModal('modal-print-select');
+            document.getElementById('modal-print-warning').classList.remove('hidden');
+        }
+
+        function executeConfirmedPrint() {
+            closeModal('modal-print-warning');
+            
+            const targetType = document.querySelector('input[name="printTarget"]:checked').value;
+            let mode = '';
+            let targetKey = '';
+
+            if (targetType === 'selected') {
+                if (currentViewSIdx === null) return toast("우측 목록에서 학생을 먼저 선택해주세요.");
+                mode = '단건';
+                targetKey = currentViewSIdx;
+            } else if (targetType === 'class') {
+                mode = '일괄';
+                targetKey = document.getElementById('print-class-subselect').value;
+            } else if (targetType === 'all') {
+                mode = '일괄';
+                targetKey = '전체';
+            }
+            
+            triggerPrintSession(mode, targetKey);
+        }
+
+        function triggerPrintSession(mode, targetKey) {
+            const printFrame = document.getElementById('print-container');
+            let targetStudents = (mode === '단건') ? [stuList[targetKey]] : ((targetKey === '전체') ? stuList : stuList.filter(s => s.class === targetKey));
+            if (targetStudents.length === 0) return toast("출력할 대상이 없습니다.");
+
+            let fullHtml = "";
+            targetStudents.forEach(st => {
+                let overlays = "";
+                qData.forEach((q, j) => {
+                    let r = st.results[j];
+                    if (!r || r.score === "대기" || r.score === "보류") return;
+                    if (!q.cropData) return;
+
+                    let cxPct = (q.cropData.x / 1240) * 100;
+                    let cyPct = (q.cropData.y / 1754) * 100;
+
+                    let scoreVal = parseInt(r.score);
+                    let maxVal = parseInt(q.max_score);
+                    let markHtml = "";
+                    
+                    if (scoreVal === maxVal) {
+                        markHtml = `
+                            <img src="/static/circle.png" style="position: absolute; left: ${cxPct}%; top: ${cyPct}%; width: 120px; height: 120px; transform: translate(-50%, -50%) scale(${designSettings.circleSize}); pointer-events: none; z-index: 10; mix-blend-mode: multiply; opacity: 0.9;">
+                        `;
+                    } else if (scoreVal > 0 && scoreVal < maxVal) {
+                        markHtml = `
+                            <img src="/static/triangle.png" style="position: absolute; left: ${cxPct}%; top: ${cyPct}%; width: 120px; height: 120px; transform: translate(-50%, -50%) scale(${designSettings.triangleSize || 1.0}); pointer-events: none; z-index: 10; mix-blend-mode: multiply; opacity: 0.9;">
+                        `;
+                    } else {
+                        markHtml = `
+                            <img src="/static/slash.png" style="position: absolute; left: ${cxPct}%; top: ${cyPct}%; width: 140px; height: 140px; transform: translate(-50%, -50%) scale(${designSettings.slashSize}); pointer-events: none; z-index: 10; mix-blend-mode: multiply; opacity: 0.9;">
+                        `;
+                    }
+
+                    overlays += markHtml;
+                });
+
+                let totalScoreHtml = `
+                    <div style="position: absolute; right: 5%; top: 3%; font-family: 'Nanum Pen Script', cursive; font-size: 55px; color: #ff0000; transform: rotate(-3deg) scale(${designSettings.scoreSize}); opacity: 1.0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                        <span style="line-height: 1;">${st.totalScore}점</span>
+                        <svg viewBox="0 0 100 20" style="width: 90px; height: 20px; margin-top: -5px; overflow: visible;">
+                            <path d="M -5,15 L 90,0 M 0,20 L 95,5" fill="none" stroke="#ff0000" stroke-width="3.5" stroke-linecap="round" />
+                        </svg>
+                    </div>
+                `;
+
+                fullHtml += `
+                    <div class="print-card" style="page-break-after: always; position: relative; width: 100%; padding: 0; margin: 0; background: white;">
+                        <img src="/static/uploads/${st.filename}" style="width: 100%; display: block;">
+                        ${totalScoreHtml}
+                        ${overlays}
+                    </div>
+                `;
+            });
+            
+            printFrame.innerHTML = fullHtml; 
+            
+            setTimeout(() => { 
+                document.fonts.ready.then(() => {
+                    window.print(); 
+                    printFrame.innerHTML = ""; 
+                });
+            }, 500);
+        }
+
+        const viewport = document.getElementById('viewport');
+        const wrapper = document.getElementById('canvas-wrapper'); 
+        
+        let scale = 1, translateX = 0, translateY = 0;
+        let isPanning = false;
+        let startX, startY;
+
+        function applyTransform() {
+            if(wrapper) wrapper.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+        }
+
+        if(viewport) {
+            viewport.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const rect = viewport.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                const newScale = Math.max(0.5, Math.min(scale + (e.deltaY < 0 ? 0.1 : -0.1), 5));
+                if (newScale !== scale) {
+                    const scaleRatio = newScale / scale;
+                    translateX = mouseX - (mouseX - translateX) * scaleRatio;
+                    translateY = mouseY - (mouseY - translateY) * scaleRatio;
+                    scale = newScale;
+                    applyTransform();
+                }
+            });
+
+            viewport.addEventListener('contextmenu', e => e.preventDefault());
+
+            let isFake = false;
+
+            function handlePointer(e) {
+                if (isFake) return;
+
+                const isDown = e.type === 'pointerdown' || e.type === 'mousedown';
+                const isMove = e.type === 'pointermove' || e.type === 'mousemove';
+                const isUp = e.type === 'pointerup' || e.type === 'mouseup' || e.type === 'pointercancel';
+
+                if (isDown && e.button === 0) {
+                    isPanning = false; 
+                }
+
+                if (e.button === 2 || e.buttons === 2 || isPanning) {
+                    e.stopImmediatePropagation();
+                    if (e.cancelable) e.preventDefault();
+
+                    if (isDown) {
+                        isPanning = true;
+                        startX = e.clientX - translateX;
+                        startY = e.clientY - translateY;
+                    } else if (isMove && isPanning) {
+                        translateX = e.clientX - startX;
+                        translateY = e.clientY - startY;
+                        applyTransform();
+                    } else if (isUp) {
+                        isPanning = false;
+                    }
+                    return; 
+                }
+
+                e.stopImmediatePropagation();
+                if (e.cancelable) e.preventDefault();
+
+                const cRect = wrapper.getBoundingClientRect();
+                const fakeX = cRect.left + (e.clientX - cRect.left) / scale;
+                const fakeY = cRect.top + (e.clientY - cRect.top) / scale;
+
+                isFake = true;
+                const eventProps = {
+                    bubbles: true, cancelable: true,
+                    clientX: fakeX, clientY: fakeY,
+                    screenX: fakeX, screenY: fakeY,
+                    button: e.button, buttons: e.buttons
+                };
+                const fakeEvent = e.type.startsWith('pointer')
+                    ? new PointerEvent(e.type, { ...eventProps, pointerId: e.pointerId })
+                    : new MouseEvent(e.type, eventProps);
+
+                e.target.dispatchEvent(fakeEvent);
+                isFake = false;
+            }
+
+            ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'pointercancel'].forEach(type => {
+                viewport.addEventListener(type, handlePointer, { capture: true });
+            });
+        }
+
+        window.addEventListener('mouseup', (e) => {
+            if (isPanning) {
+                isPanning = false;
+            }
+        });
+
+        function triggerBackendAutosave() {
+            const packageData = {
+                stuList: stuList,
+                qData: qData,
+                designSettings: designSettings 
+            };
+            fetch('/api/autosave', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(packageData)
+            }).catch(e => console.log("자동 저장 백그라운드 통신 실패"));
+        }
+    </script>
+</body>
+</html>
