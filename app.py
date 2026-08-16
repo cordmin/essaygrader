@@ -63,6 +63,7 @@ def ref_guide():
 ref_window = None
 window = None
 allow_exit = False
+is_window_maximized = False
 
 class AppApi:
     def exit_app(self):
@@ -79,16 +80,17 @@ class AppApi:
             pass
 
     def toggle_maximize(self):
+        global window, is_window_maximized
         try:
             if window:
-                if getattr(window, '_is_maximized', False):
+                if is_window_maximized:
                     window.restore()
-                    window._is_maximized = False
+                    is_window_maximized = False
                 else:
                     window.maximize()
-                    window._is_maximized = True
-        except Exception:
-            pass
+                    is_window_maximized = True
+        except Exception as e:
+            logger.error(f"toggle_maximize error: {e}")
 
     def open_ref_window(self):
         global ref_window
@@ -170,16 +172,16 @@ def api_close_ref_window():
 
 @app.route('/api/toggle_maximize', methods=['POST', 'GET'])
 def api_toggle_maximize():
-    global window
+    global window, is_window_maximized
     try:
         if window:
-            if getattr(window, '_is_maximized', False):
+            if is_window_maximized:
                 window.restore()
-                window._is_maximized = False
+                is_window_maximized = False
             else:
                 window.maximize()
-                window._is_maximized = True
-        return jsonify({"status": "ok", "maximized": getattr(window, '_is_maximized', False)})
+                is_window_maximized = True
+        return jsonify({"status": "ok", "maximized": is_window_maximized})
     except Exception as e:
         logger.error(f"toggle_maximize 실패: {e}")
         return jsonify({"status": "error", "message": str(e)})
