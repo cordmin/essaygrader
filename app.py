@@ -78,8 +78,10 @@ def api_open_ref_window():
             title="참고 기준",
             url="http://127.0.0.1:5000/ref_guide",
             width=620,
-            height=680,
+            height=700,
             min_size=(450, 400),
+            frameless=True,
+            easy_drag=False,
             resizable=True
         )
         return jsonify({"status": "opened"})
@@ -268,12 +270,23 @@ if __name__ == '__main__':
                     title="참고 기준",
                     url="http://127.0.0.1:5000/ref_guide",
                     width=620,
-                    height=680,
+                    height=700,
                     min_size=(450, 400),
+                    frameless=True,
+                    easy_drag=False,
                     resizable=True
                 )
             except Exception as e:
                 logger.error(f"참고 기준 윈도우 생성 실패: {e}")
+
+        def close_ref_window(self):
+            global ref_window
+            try:
+                if ref_window:
+                    ref_window.destroy()
+                    ref_window = None
+            except Exception:
+                ref_window = None
 
     api = Api()
     allow_exit = False
