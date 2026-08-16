@@ -1495,12 +1495,25 @@
                 });
         }
 
-        // 독립 윈도우와의 실시간 양방향 채점 기준 수신 채널 (BroadcastChannel)
+        // 독립 윈도우와의 실시간 양방향 채점 기준 수신 및 중복 방지 처리
+        const processedRuleMsgIds = new Set();
+        function handleIncomingRule(data) {
+            if (!data || !data.text) return;
+            const msgId = data.msgId || (data.text + '_' + Math.floor(Date.now() / 1500));
+            if (processedRuleMsgIds.has(msgId)) return;
+            processedRuleMsgIds.add(msgId);
+            if (processedRuleMsgIds.size > 200) {
+                const first = processedRuleMsgIds.values().next().value;
+                processedRuleMsgIds.delete(first);
+            }
+            insertGuideToRule(data.text);
+        }
+
         try {
             const refBroadcastChannel = new BroadcastChannel('grading_ref_channel');
             refBroadcastChannel.onmessage = function(event) {
-                if (event.data && event.data.type === 'ADD_RULE' && event.data.text) {
-                    insertGuideToRule(event.data.text);
+                if (event.data && event.data.type === 'ADD_RULE') {
+                    handleIncomingRule(event.data);
                 }
             };
         } catch(e) {}
@@ -1511,7 +1524,7 @@
                 try {
                     const data = JSON.parse(e.newValue);
                     if (data && data.text) {
-                        insertGuideToRule(data.text);
+                        handleIncomingRule(data);
                     }
                 } catch(err){}
             }

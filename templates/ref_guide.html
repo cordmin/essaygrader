@@ -271,18 +271,13 @@
         }
 
         function sendToMain(text) {
+            const msgId = 'rule_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
             try {
-                channel.postMessage({ type: 'ADD_RULE', text: text });
+                channel.postMessage({ type: 'ADD_RULE', text: text, msgId: msgId });
             } catch(e) {}
 
             try {
-                localStorage.setItem('ADD_RULE_TRIGGER', JSON.stringify({ text: text, ts: Date.now() }));
-            } catch(e) {}
-
-            try {
-                if (window.opener && typeof window.opener.insertGuideToRule === 'function') {
-                    window.opener.insertGuideToRule(text);
-                }
+                localStorage.setItem('ADD_RULE_TRIGGER', JSON.stringify({ text: text, msgId: msgId, ts: Date.now() }));
             } catch(e) {}
 
             showToast("채점 기준에 추가되었습니다!");
