@@ -401,16 +401,9 @@
 
                 <!-- 채점 일시 정지 -->
                 <button id="btn-pause-toggle" onclick="togglePause()"
-                        class="w-full py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1 shadow-sm">
+                        class="w-full py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1 shadow-sm">
                     <svg class="w-3.5 h-3.5"><use href="#i-pause"/></svg>
                     <span>채점 일시 정지</span>
-                </button>
-
-                <!-- 채점 결과 초기화 -->
-                <button onclick="openResetModal()"
-                        class="w-full py-1.5 rounded-lg bg-[#F04A4A]/10 hover:bg-[#F04A4A] text-[#F04A4A] hover:text-white border border-[#F04A4A]/30 font-bold text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1 shadow-sm">
-                    <svg class="w-3.5 h-3.5"><use href="#i-trash"/></svg>
-                    <span>채점 결과 초기화</span>
                 </button>
             </div>
 
@@ -616,6 +609,22 @@
             <div id="tab-3" class="content-body hidden h-full gap-3 overflow-hidden">
                 <!-- 좌측 탐색 사이드바 -->
                 <div class="w-72 flex flex-col gap-3 shrink-0">
+                    <!-- 채점 결과 액션 카드 (저장/열기/초기화) -->
+                    <div class="bg-surface-0 rounded-2xl border border-line p-2.5 flex flex-col gap-2 shrink-0">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="saveResults()" class="py-2 bg-surface-0 hover:bg-surface-50 text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
+                                <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg> 채점결과 저장
+                            </button>
+                            <button onclick="document.getElementById('load-res-master').click()" class="py-2 bg-surface-0 hover:bg-surface-50 text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
+                                <svg class="w-3.5 h-3.5"><use href="#i-folder-open"/></svg> 채점결과 열기
+                            </button>
+                        </div>
+                        <input type="file" id="load-res-master" class="hidden" accept=".json" onchange="loadResults(this)">
+                        <button onclick="openResetModal()" class="w-full py-1.5 bg-[#F04A4A]/10 hover:bg-[#F04A4A] text-[#F04A4A] hover:text-white border border-[#F04A4A]/30 rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
+                            <svg class="w-3.5 h-3.5"><use href="#i-trash"/></svg> 채점결과 초기화
+                        </button>
+                    </div>
+
                     <!-- 진행률 카드 -->
                     <div class="bg-surface-0 rounded-2xl border border-line p-3.5">
                         <div class="flex justify-between items-center mb-2">
@@ -650,13 +659,6 @@
                             <h2 id="q-detail-title" class="text-[16px] font-bold text-text-main">문항 선택</h2>
                             <div class="flex items-center gap-2">
                                 <div id="q-filter-area" class="flex gap-1.5"></div>
-                                <button onclick="saveResults()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center gap-1">
-                                    <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg> 백업 저장
-                                </button>
-                                <button onclick="document.getElementById('load-res-master').click()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center gap-1">
-                                    <svg class="w-3.5 h-3.5"><use href="#i-folder-open"/></svg> 결과 열기
-                                </button>
-                                <input type="file" id="load-res-master" class="hidden" accept=".json" onchange="loadResults(this)">
                             </div>
                         </div>
                         <div id="q-detail-content" class="flex-1 overflow-y-auto flex flex-col gap-4 pr-1"></div>
@@ -667,12 +669,6 @@
                         <div class="flex justify-between items-center border-b border-line pb-3 mb-4 shrink-0">
                             <h2 id="s-detail-title" class="text-[16px] font-bold text-text-main">학생 선택</h2>
                             <div class="flex gap-2">
-                                <button onclick="saveResults()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center gap-1">
-                                    <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg> 백업 저장
-                                </button>
-                                <button onclick="document.getElementById('load-res-master').click()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center gap-1">
-                                    <svg class="w-3.5 h-3.5"><use href="#i-folder-open"/></svg> 결과 열기
-                                </button>
                                 <button onclick="openDesignModal()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center gap-1.5">
                                     <svg class="w-3.5 h-3.5"><use href="#i-palette"/></svg> 채점 마크 설정
                                 </button>
