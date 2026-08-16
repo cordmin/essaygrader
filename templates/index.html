@@ -209,6 +209,45 @@
         .no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         .no-spin { -moz-appearance: textfield; appearance: textfield; }
 
+        /* ── 말풍선 툴팁 (.tip + data-tip) ── */
+        .tip { position: relative; }
+        .tip::after, .tip::before {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+            position: absolute;
+            left: 50%;
+            z-index: 100;
+        }
+        .tip::after {
+            content: attr(data-tip);
+            top: calc(100% + 9px);
+            transform: translateX(-50%) translateY(-4px);
+            background: #1E293B;
+            color: #FFFFFF;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            white-space: nowrap;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.25);
+        }
+        .tip::before {
+            content: '';
+            top: calc(100% + 4px);
+            transform: translateX(-50%) translateY(-4px);
+            border: 5px solid transparent;
+            border-bottom-color: #1E293B;
+        }
+        .tip:hover::after, .tip:hover::before {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        /* 왼쪽 끝 버튼: 말풍선이 화면 밖으로 잘리지 않도록 왼쪽 정렬 */
+        .tip-start::after { left: 0; transform: translateX(0) translateY(-4px); }
+        .tip-start:hover::after { transform: translateX(0) translateY(0); }
+
         /* ── 커스텀 체크박스 (.chk-custom) ── */
         .chk-custom {
             appearance: none; -webkit-appearance: none;
@@ -447,7 +486,7 @@
                             <h3 class="font-bold text-[13px] text-white flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-white/80"><use href="#i-user"/></svg> 채점대상 설정
                             </h3>
-                            <button onclick="addClass()" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer border border-white/20">+ 반 추가</button>
+                            <button onclick="addClass()" class="px-2.5 py-1 bg-surface-100 hover:bg-surface-200 text-brand-600 font-bold text-[11.5px] rounded-lg transition-colors cursor-pointer border border-line shadow-sm">+ 반 추가</button>
                         </div>
                         <div id="class-area" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
                     </div>
@@ -487,7 +526,7 @@
                                 <h3 class="font-bold text-[13px] text-white flex items-center gap-1.5">
                                     <svg class="w-4 h-4 text-white/80"><use href="#i-file-text"/></svg> 출제 문항
                                 </h3>
-                                <button onclick="addQuestion()" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer border border-white/20">+ 문항 추가</button>
+                                <button onclick="addQuestion()" class="px-2.5 py-1 bg-surface-100 hover:bg-surface-200 text-brand-600 font-bold text-[11.5px] rounded-lg transition-colors cursor-pointer border border-line shadow-sm">+ 문항 추가</button>
                             </div>
                             <div id="q-list" class="flex-1 overflow-y-auto p-2.5 flex flex-col gap-1.5"></div>
                         </div>
@@ -513,13 +552,13 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="document.getElementById('load-settings').click()"
-                                    class="py-1 px-3 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold rounded-lg text-[12px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
-                                <svg class="w-3.5 h-3.5 text-white/80"><use href="#i-folder-open"/></svg>
+                                    class="py-1 px-3 bg-surface-100 hover:bg-surface-200 text-brand-600 border border-line font-bold rounded-lg text-[12px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                                <svg class="w-3.5 h-3.5"><use href="#i-folder-open"/></svg>
                                 <span>채점기준 열기</span>
                             </button>
                             <button onclick="saveSettings()"
-                                    class="py-1 px-3 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold rounded-lg text-[12px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
-                                <svg class="w-3.5 h-3.5 text-white/80"><use href="#i-save"/></svg>
+                                    class="py-1 px-3 bg-surface-100 hover:bg-surface-200 text-brand-600 border border-line font-bold rounded-lg text-[12px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                                <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg>
                                 <span>채점기준 저장</span>
                             </button>
                             <input type="file" id="load-settings" class="hidden" accept=".json" onchange="loadSettings(this)">
@@ -542,10 +581,10 @@
                                 <div class="flex items-center justify-between mb-1.5">
                                     <label class="font-bold text-[13px] text-text-main">3. 채점 기준 및 인정 답안</label>
                                     <div class="flex items-center gap-1.5">
-                                        <button type="button" onclick="openFloatingRefWindow()" class="px-2.5 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer flex items-center justify-center shadow-sm">
+                                        <button type="button" onclick="openFloatingRefWindow()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white border border-brand-500 rounded-lg text-[12px] font-bold transition-colors cursor-pointer flex items-center justify-center shadow-sm">
                                             <span>+ 참고 기준</span>
                                         </button>
-                                        <button type="button" onclick="addRuleItem()" class="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-sm">
+                                        <button type="button" onclick="addRuleItem()" class="px-3 py-1 bg-brand-600 hover:bg-brand-500 text-white border border-brand-500 rounded-lg text-[12px] font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-sm">
                                             <svg class="w-3.5 h-3.5"><use href="#i-plus"/></svg>
                                             <span>기준 추가</span>
                                         </button>
@@ -650,15 +689,27 @@
             <div id="tab-3" class="content-body hidden h-full gap-3 overflow-hidden">
                 <!-- 좌측 탐색 사이드바 -->
                 <div class="w-72 flex flex-col gap-3 shrink-0">
-                    <!-- 채점결과 열기 / 저장 -->
-                    <div class="grid grid-cols-2 gap-2 shrink-0">
-                        <button onclick="document.getElementById('load-res-master').click()"
-                                class="h-12 bg-surface-100 hover:bg-brand-200 text-brand-600 border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
-                            <svg class="w-[15px] h-[15px]"><use href="#i-folder-open"/></svg> 채점결과 열기
+                    <!-- 결과 열기 / 저장 / 마크 설정 / 인쇄 / 엑셀 -->
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="document.getElementById('load-res-master').click()" data-tip="채점결과 열기" aria-label="채점결과 열기"
+                                class="tip tip-start flex-1 h-12 bg-brand-600 hover:bg-brand-500 text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shadow-sm">
+                            <svg class="w-[17px] h-[17px]"><use href="#i-folder-open"/></svg>
                         </button>
-                        <button onclick="saveResults()"
-                                class="h-12 bg-surface-100 hover:bg-brand-200 text-brand-600 border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
-                            <svg class="w-[15px] h-[15px]"><use href="#i-save"/></svg> 채점결과 저장
+                        <button onclick="saveResults()" data-tip="채점결과 저장" aria-label="채점결과 저장"
+                                class="tip flex-1 h-12 bg-brand-600 hover:bg-brand-500 text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shadow-sm">
+                            <svg class="w-[17px] h-[17px]"><use href="#i-save"/></svg>
+                        </button>
+                        <button onclick="openDesignModal()" data-tip="채점 마크 설정" aria-label="채점 마크 설정"
+                                class="tip flex-1 h-12 bg-brand-600 hover:bg-brand-500 text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shadow-sm">
+                            <svg class="w-[17px] h-[17px]"><use href="#i-palette"/></svg>
+                        </button>
+                        <button onclick="openPrintModal()" data-tip="성적표 인쇄" aria-label="성적표 인쇄"
+                                class="tip flex-1 h-12 bg-brand-600 hover:bg-brand-500 text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shadow-sm">
+                            <svg class="w-[17px] h-[17px]"><use href="#i-printer"/></svg>
+                        </button>
+                        <button onclick="exportExcel()" data-tip="엑셀 다운로드" aria-label="엑셀 다운로드"
+                                class="tip flex-1 h-12 bg-brand-600 hover:bg-brand-500 text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shadow-sm">
+                            <svg class="w-[17px] h-[17px]"><use href="#i-download"/></svg>
                         </button>
                         <input type="file" id="load-res-master" class="hidden" accept=".json" onchange="loadResults(this)">
                     </div>
@@ -681,8 +732,8 @@
                             <svg class="w-[18px] h-[18px] text-[#FACC15]"><use href="#i-play"/></svg>
                             <span>전체 채점시작</span>
                         </button>
-                        <button onclick="openResetModal()" title="채점결과 초기화" aria-label="채점결과 초기화"
-                                class="w-12 h-12 shrink-0 rounded-lg bg-[#F04A4A] hover:bg-[#d93838] text-white cursor-pointer transition-colors flex items-center justify-center shadow-sm">
+                        <button onclick="openResetModal()" data-tip="채점결과 초기화" aria-label="채점결과 초기화"
+                                class="tip w-[calc((100%-24px)/5)] h-12 shrink-0 rounded-lg bg-[#F04A4A] hover:bg-[#d93838] text-white cursor-pointer transition-colors flex items-center justify-center shadow-sm">
                             <svg class="w-[17px] h-[17px]"><use href="#i-trash"/></svg>
                         </button>
                     </div>
@@ -722,17 +773,6 @@
                         <!-- 카드 헤더 -->
                         <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center gap-3 shrink-0">
                             <h2 id="s-detail-title" class="text-[13px] font-bold text-white shrink-0">학생 선택</h2>
-                            <div class="flex gap-2 ml-auto shrink-0">
-                                <button onclick="openDesignModal()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-50 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center gap-1.5">
-                                    <svg class="w-3.5 h-3.5"><use href="#i-palette"/></svg> 채점 마크 설정
-                                </button>
-                                <button onclick="openPrintModal()" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm">
-                                    <svg class="w-3.5 h-3.5"><use href="#i-printer"/></svg> 성적표 인쇄
-                                </button>
-                                <button onclick="exportExcel()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm">
-                                    <svg class="w-3.5 h-3.5"><use href="#i-download"/></svg> 엑셀 다운로드
-                                </button>
-                            </div>
                         </div>
                         <div id="s-detail-content" class="flex-1 overflow-y-auto flex flex-col gap-4 p-5"></div>
                     </div>
@@ -743,8 +783,7 @@
             <div id="tab-4" class="content-body hidden h-full overflow-y-auto">
                 <div class="bg-surface-0 rounded-2xl p-6 border border-line max-w-5xl w-full mx-auto space-y-6">
                     <div>
-                        <h2 class="text-[18px] font-bold text-text-main mb-1">통계 요약 지표</h2>
-                        <p class="text-[12.5px] text-stone">학급별 점수 현황 및 나이스(NEIS) 성적 처리에 활용 가능한 통계 지표입니다.</p>
+                        <h2 class="text-[18px] font-bold text-text-main">서술형 채점 결과 통계</h2>
                     </div>
                     
                     <!-- 3개 위젯 -->
@@ -759,7 +798,7 @@
                     <!-- 학급별 통계 표 -->
                     <div class="border-t border-line pt-5">
                         <h3 class="font-bold text-text-main text-[14px] mb-3">학급(반)별 상세 통계</h3>
-                        <div class="overflow-x-auto rounded-lg border border-line">
+                        <div class="overflow-x-auto rounded-lg">
                             <table class="w-full text-center border-collapse text-[13px]">
                                 <thead>
                                     <tr class="bg-surface-100 text-text-main font-bold">
