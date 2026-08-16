@@ -527,15 +527,13 @@
             <div id="tab-2" class="content-body hidden h-full gap-3 overflow-hidden" ondragover="event.preventDefault();" ondrop="handlePdfDrop(event);">
                 <!-- 학생 답안지 목록 카드 -->
                 <div class="w-72 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden shrink-0">
-                    <div class="p-3 bg-[#1E293B] text-white border-b border-line flex flex-col gap-2">
-                        <div class="flex items-center gap-2">
-                            <button onclick="deleteAllStudents()" title="모든 답안지 삭제" class="w-9 h-9 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shrink-0" aria-label="모든 답안지 삭제">
-                                <svg class="w-4 h-4"><use href="#i-trash"/></svg>
-                            </button>
-                            <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 h-9 bg-brand-500 hover:bg-brand-400 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-1.5 border border-white/20">
-                                <svg class="w-3.5 h-3.5 text-white/80"><use href="#i-upload"/></svg> <span>학생답안(PDF) 불러오기</span>
-                            </button>
-                        </div>
+                    <div class="h-[44px] px-3 bg-[#1E293B] text-white border-b border-line flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="deleteAllStudents()" title="모든 답안지 삭제" class="h-7 w-7 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shrink-0 shadow-sm" aria-label="모든 답안지 삭제">
+                            <svg class="w-3.5 h-3.5"><use href="#i-trash"/></svg>
+                        </button>
+                        <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 h-7 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
+                            <svg class="w-3.5 h-3.5 text-white/90"><use href="#i-upload"/></svg> <span>학생답안(PDF) 불러오기</span>
+                        </button>
                         <input type="file" id="pdf-upload" class="hidden" accept=".pdf" onchange="processPDF(this)">
                     </div>
                     <div id="student-list" class="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
@@ -565,7 +563,7 @@
                             <div class="w-px h-4 bg-white/20 mx-1"></div>
                             <span class="text-[12px] font-medium text-white/80">🖱️ 좌클릭: 영역 지정 / 우클릭: 화면 이동</span>
                         </div>
-                        <button onclick="saveCrop()" class="px-3.5 py-1.5 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg font-bold text-[12px] shadow-sm transition-all cursor-pointer flex items-center gap-1.5">
+                        <button onclick="saveCrop()" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-[12px] shadow-sm transition-all cursor-pointer flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg> <span>영역 확정</span>
                         </button>
                     </div>
