@@ -411,11 +411,7 @@
                     
                     <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(5)">
                         <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-settings"/></svg>
-                        <span class="truncate">API 설정</span>
-                    </div>
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(6)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-info"/></svg>
-                        <span class="truncate">활용 가이드</span>
+                        <span class="truncate">API 설정 및 가이드</span>
                     </div>
                 </nav>
 
@@ -732,78 +728,94 @@
                 </div>
             </div>
 
-            <!-- ── [탭 5] AI 및 API 키 설정 (BYOK) ───────────────────────── -->
-            <div id="tab-5" class="content-body hidden h-full overflow-y-auto flex items-center justify-center p-2">
-                <div class="w-full max-w-2xl bg-surface-0 rounded-2xl border border-line p-8 space-y-6">
-                    <div class="flex justify-between items-center border-b border-line pb-3">
-                        <span class="font-bold text-[14px] text-text-main">등록된 Gemini API 키 목록</span>
-                        <span class="text-[12px] font-bold text-brand-600 bg-brand-50 px-2.5 py-1 rounded border border-brand-200" id="key-count-badge">0 / 5</span>
-                    </div>
-
-                    <div id="api-keys-container" class="flex flex-col gap-2.5"></div>
-                    <button onclick="addApiKeyInput()" class="w-full py-2.5 bg-surface-50 hover:bg-surface-100 border border-dashed border-line text-stone hover:text-text-main rounded-lg font-bold text-[13px] transition-colors cursor-pointer">+ API 키 추가</button>
+            <!-- ── [탭 5] API 설정 및 가이드 ───────────────────────── -->
+            <div id="tab-5" class="content-body hidden h-full overflow-y-auto p-3">
+                <div class="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                     
-                    <div class="border-t border-line pt-6 flex flex-col gap-4">
-                        <label class="font-bold text-[13.5px] text-text-main">AI 채점 엔진 모델 선택</label>
-                        <div class="flex gap-2">
-                            <select id="setting-model" class="fld flex-1 p-2.5 text-[13px] font-bold cursor-pointer"></select>
-                            <button onclick="removeCurrentModel()" class="px-4 py-2.5 bg-[#F04A4A]/10 hover:bg-[#F04A4A] text-[#F04A4A] hover:text-white border border-[#F04A4A]/30 rounded-lg font-bold text-[13px] transition-colors cursor-pointer">삭제</button>
-                        </div>
-                        <div class="flex gap-2">
-                            <input type="text" id="new-model-input" placeholder="새로운 엔진명 입력 (예: gemini-1.5-pro)" class="fld flex-1 p-2.5 text-[13px]">
-                            <button onclick="addCustomModel()" class="px-4 py-2.5 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[13px] transition-colors cursor-pointer">+ 엔진 추가</button>
-                        </div>
-                        <button onclick="saveApiKeys()" class="w-full py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[14px] mt-3 cursor-pointer shadow-sm flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4"><use href="#i-save"/></svg> 설정 저장 및 적용
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── [탭 6] 활용 가이드 ───────────────────────────────────── -->
-            <div id="tab-6" class="content-body hidden h-full overflow-y-auto">
-                <div class="w-full max-w-4xl bg-surface-0 rounded-2xl border border-line p-8 mx-auto space-y-6">
-                    <div class="space-y-4">
-                        <div class="bg-surface-50 p-5 rounded-xl border border-line">
-                            <h3 class="text-[15px] font-bold text-brand-600 mb-2 flex items-center gap-2">
-                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-brand-100 text-brand-700 text-[12px] font-black">1</span>
-                                채점 기준을 구체적으로 세우기
+                    <!-- 1. API 및 AI 엔진 설정 카드 -->
+                    <div class="bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                        <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center justify-between flex-shrink-0">
+                            <h3 class="font-bold text-[13.5px] text-white flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-white/80"><use href="#i-settings"/></svg> Gemini API 및 채점 엔진 설정
                             </h3>
-                            <p class="text-stone leading-relaxed text-[13.5px]">
-                                AI는 선생님이 적어주신 <b>[채점 기준 및 인정답안]</b>을 엄격하게 준수합니다. 애매한 표현보다는 "이 단어가 없으면 무조건 0점 처리", "부분 점수 없음"과 같이 명확하고 단호하게 작성할수록 채점 정확도가 대폭 향상됩니다.
-                            </p>
+                            <span class="text-[11.5px] font-bold text-brand-600 bg-white px-2 py-0.5 rounded shadow-sm" id="key-count-badge">0 / 5</span>
                         </div>
                         
-                        <div class="bg-surface-50 p-5 rounded-xl border border-line">
-                            <h3 class="text-[15px] font-bold text-emerald-600 mb-2 flex items-center gap-2">
-                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-[12px] font-black">2</span>
-                                수동 채점 단축키 활용 (광속 교정)
-                            </h3>
-                            <p class="text-stone leading-relaxed text-[13.5px]">
-                                AI가 판독하기 애매하여 "보류" 처리한 답안은 교사가 직접 점수를 입력할 수 있습니다. 점수나 사유 입력 칸에서 <b>[Enter]</b> 키나 <b>[Ctrl + S]</b>를 누르면 마우스 클릭 없이 즉시 저장되고 다음 단계로 넘어갑니다.
-                            </p>
-                        </div>
+                        <div class="p-5 flex flex-col gap-4">
+                            <div>
+                                <label class="block font-bold text-[13px] text-text-main mb-2">등록된 Gemini API 키 목록</label>
+                                <div id="api-keys-container" class="flex flex-col gap-2"></div>
+                                <button onclick="addApiKeyInput()" class="w-full py-2 bg-surface-50 hover:bg-surface-100 border border-dashed border-line text-stone hover:text-text-main rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer mt-2">+ API 키 추가</button>
+                            </div>
 
-                        <div class="bg-surface-50 p-5 rounded-xl border border-line">
-                            <h3 class="text-[15px] font-bold text-amber-600 mb-2 flex items-center gap-2">
-                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-[12px] font-black">3</span>
-                                돋보기 기능 (안 보이는 손글씨 확대)
-                            </h3>
-                            <p class="text-stone leading-relaxed text-[13.5px]">
-                                상세 결과 화면에서 학생이 작성한 작은 글씨가 잘 안 보이신다면, <b>이미지를 마우스로 클릭</b>하세요. 즉시 화면 전체 크기로 확대되어 선명하게 확인하실 수 있습니다.
-                            </p>
-                        </div>
-
-                        <div class="bg-surface-50 p-5 rounded-xl border border-line">
-                            <h3 class="text-[15px] font-bold text-[#F04A4A] mb-2 flex items-center gap-2">
-                                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-rose-100 text-rose-700 text-[12px] font-black">4</span>
-                                안전한 데이터 관리 (자동 임시 저장)
-                            </h3>
-                            <p class="text-stone leading-relaxed text-[13.5px]">
-                                채점이 완료될 때마다 백그라운드에서 <b>자동으로 임시 저장</b>이 진행됩니다. 혹시 프로그램을 실수로 닫더라도 다시 실행하면 이전 채점 기록이 안전하게 복원됩니다.
-                            </p>
+                            <div class="border-t border-line pt-4 flex flex-col gap-3">
+                                <label class="font-bold text-[13px] text-text-main">AI 채점 엔진 모델 선택</label>
+                                <div class="flex gap-2">
+                                    <select id="setting-model" class="fld flex-1 p-2 text-[12.5px] font-bold cursor-pointer"></select>
+                                    <button onclick="removeCurrentModel()" class="px-3.5 py-2 bg-[#F04A4A]/10 hover:bg-[#F04A4A] text-[#F04A4A] hover:text-white border border-[#F04A4A]/30 rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer">삭제</button>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input type="text" id="new-model-input" placeholder="새 엔진명 입력 (예: gemini-1.5-pro)" class="fld flex-1 p-2 text-[12.5px]">
+                                    <button onclick="addCustomModel()" class="px-3.5 py-2 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer">+ 추가</button>
+                                </div>
+                                <button onclick="saveApiKeys()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[13px] mt-2 cursor-pointer shadow-sm flex items-center justify-center gap-1.5">
+                                    <svg class="w-4 h-4"><use href="#i-save"/></svg> 설정 저장 및 적용
+                                </button>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- 2. 활용 가이드 카드 -->
+                    <div class="bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                        <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center justify-between flex-shrink-0">
+                            <h3 class="font-bold text-[13.5px] text-white flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-white/80"><use href="#i-info"/></svg> 프로그램 활용 가이드 & 팁
+                            </h3>
+                        </div>
+                        
+                        <div class="p-4 flex flex-col gap-3">
+                            <div class="bg-surface-50 p-3.5 rounded-xl border border-line">
+                                <h4 class="text-[13.5px] font-bold text-brand-600 mb-1 flex items-center gap-1.5">
+                                    <span class="flex items-center justify-center w-5 h-5 rounded-full bg-brand-100 text-brand-700 text-[11px] font-black">1</span>
+                                    채점 기준을 구체적으로 세우기
+                                </h4>
+                                <p class="text-stone leading-relaxed text-[12.5px]">
+                                    AI는 <b>[채점 기준 및 인정답안]</b>을 엄격하게 준수합니다. "이 단어가 없으면 무조건 0점", "부분 점수 없음"과 같이 명확하고 단호하게 작성할수록 정확도가 향상됩니다.
+                                </p>
+                            </div>
+                            
+                            <div class="bg-surface-50 p-3.5 rounded-xl border border-line">
+                                <h4 class="text-[13.5px] font-bold text-emerald-600 mb-1 flex items-center gap-1.5">
+                                    <span class="flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-black">2</span>
+                                    수동 채점 단축키 활용 (광속 교정)
+                                </h4>
+                                <p class="text-stone leading-relaxed text-[12.5px]">
+                                    점수나 사유 입력 칸에서 <b>[Enter]</b> 키나 <b>[Ctrl + S]</b>를 누르면 마우스 클릭 없이 즉시 저장되고 다음 단계로 넘어갑니다.
+                                </p>
+                            </div>
+
+                            <div class="bg-surface-50 p-3.5 rounded-xl border border-line">
+                                <h4 class="text-[13.5px] font-bold text-amber-600 mb-1 flex items-center gap-1.5">
+                                    <span class="flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-black">3</span>
+                                    돋보기 기능 (손글씨 확대)
+                                </h4>
+                                <p class="text-stone leading-relaxed text-[12.5px]">
+                                    상세 결과 화면에서 학생의 작은 글씨가 잘 안 보이면 <b>이미지를 클릭</b>하세요. 즉시 전체 화면 크기로 확대됩니다.
+                                </p>
+                            </div>
+
+                            <div class="bg-surface-50 p-3.5 rounded-xl border border-line">
+                                <h4 class="text-[13.5px] font-bold text-[#F04A4A] mb-1 flex items-center gap-1.5">
+                                    <span class="flex items-center justify-center w-5 h-5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-black">4</span>
+                                    안전한 데이터 관리 (자동 임시 저장)
+                                </h4>
+                                <p class="text-stone leading-relaxed text-[12.5px]">
+                                    채점이 완료될 때마다 <b>자동으로 백그라운드 임시 저장</b>이 진행되어 프로그램을 다시 열어도 안전하게 복원됩니다.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
