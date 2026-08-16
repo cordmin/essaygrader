@@ -19,7 +19,7 @@ from prompts.rubric_prompt import build_grading_prompt
 logger = logging.getLogger(__name__)
 
 class DoveGreyGrader:
-    def __init__(self, api_keys: Optional[List[str]] = None, model_name: str = 'gemini-3.1-flash-lite'):
+    def __init__(self, api_keys: Optional[List[str]] = None, model_name: str = 'gemini-3.5-flash-lite'):
         self.api_keys: List[str] = api_keys or []
         self.model_name: str = model_name
         self._lock = threading.Lock()

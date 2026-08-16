@@ -12,13 +12,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG: Dict[str, Any] = {
     "api_keys": [],
-    "current_model": "gemini-3.1-flash-lite",
+    "current_model": "gemini-3.5-flash-lite",
     "custom_models": [
-        "gemini-3.1-flash-lite",
-        "gemini-2.5-flash",
-        "gemini-2.5-pro",
-        "gemini-1.5-flash",
-        "gemini-1.5-pro"
+        "gemini-3.5-flash-lite"
     ]
 }
 

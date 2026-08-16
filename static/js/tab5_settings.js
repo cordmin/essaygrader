@@ -6,14 +6,14 @@ async function fetchConfig() {
     try {
         const conf = await ApiService.getConfig();
         AppState.apiKeys = conf.api_keys || [];
-        AppState.customModels = conf.custom_models || ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
+        AppState.customModels = conf.custom_models || ["gemini-3.5-flash-lite"];
         renderApiKeys();
         renderModels(conf.current_model || conf.model_name);
     } catch (e) {
         AppState.apiKeys = [];
-        AppState.customModels = ["gemini-3.1-flash-lite"];
+        AppState.customModels = ["gemini-3.5-flash-lite"];
         renderApiKeys();
-        renderModels("gemini-3.1-flash-lite");
+        renderModels("gemini-3.5-flash-lite");
     }
 }
 
@@ -83,7 +83,7 @@ async function saveApiKeys() {
     renderApiKeys();
 
     const sel = document.getElementById('setting-model');
-    const selectedModel = sel ? sel.value : "gemini-3.1-flash-lite";
+    const selectedModel = sel ? sel.value : "gemini-3.5-flash-lite";
 
     try {
         const data = await ApiService.setModelAndKeys(selectedModel, validKeys, AppState.customModels);

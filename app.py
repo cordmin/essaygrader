@@ -43,7 +43,7 @@ pdf_service = PdfService(UPLOAD_FOLDER)
 initial_config = config_mgr.load_config()
 grader = DoveGreyGrader(
     api_keys=initial_config.get("api_keys", []),
-    model_name=initial_config.get("current_model", initial_config.get("model_name", "gemini-3.1-flash-lite"))
+    model_name=initial_config.get("current_model", initial_config.get("model_name", "gemini-3.5-flash-lite"))
 )
 
 # Flask 앱 인스턴스
@@ -60,6 +60,9 @@ def index():
 def ref_guide():
     return render_template('ref_guide.html')
 
+
+MIN_WIDTH = 1270
+MIN_HEIGHT = 800
 
 ref_window = None
 window = None
@@ -92,6 +95,16 @@ class AppApi:
                     is_window_maximized = True
         except Exception as e:
             logger.error(f"toggle_maximize error: {e}")
+
+    def resize_to(self, width, height):
+        """프레임리스 창의 우측·하단 드래그 리사이즈 (최소 크기 보장)"""
+        try:
+            if window:
+                window.resize(max(MIN_WIDTH, int(width)), max(MIN_HEIGHT, int(height)))
+            return {"status": "ok"}
+        except Exception as e:
+            logger.error(f"창 크기 조절 실패: {e}")
+            return {"status": "error", "message": str(e)}
 
     def open_ref_window(self):
         global ref_window
@@ -238,7 +251,7 @@ def set_model_and_keys():
         data = request.json or {}
         current_config = config_mgr.load_config()
 
-        model = data.get('model_name') or data.get('current_model') or current_config.get('current_model', 'gemini-3.1-flash-lite')
+        model = data.get('model_name') or data.get('current_model') or current_config.get('current_model', 'gemini-3.5-flash-lite')
         current_config['current_model'] = model
         current_config['model_name'] = model
         current_config['api_keys'] = data.get('api_keys', current_config.get('api_keys', []))
