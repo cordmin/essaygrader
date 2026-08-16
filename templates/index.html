@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <title>AI 서술형 채점 시스템 LEEKYUNGMIN (2026)</title>
+    <title>서술형 채점 프로그램</title>
     <!-- Tailwind Play CDN 번들 로컬 사본 또는 CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -369,7 +369,7 @@
     <div id="titlebar" ondblclick="handleTitlebarDblClick(event)" class="pywebview-drag-region sky text-chrome-text px-4 py-[8px] flex justify-between items-center text-[13px] flex-shrink-0 z-30 select-none">
         <span class="font-bold tracking-tight flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            AI 서술형 채점 시스템
+            서술형 채점 프로그램
         </span>
         <div class="flex items-center space-x-3">
             <button onclick="if(window.pywebview) window.pywebview.api.minimize()" title="최소화" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:bg-white/20 hover:text-chrome-text rounded-md cursor-pointer transition-colors">
@@ -448,12 +448,9 @@
 
                 <!-- 사이드바 하단 크레딧 -->
                 <div class="p-2 border-t border-line text-center flex flex-col items-center justify-center bg-surface-50 flex-shrink-0">
-                    <span class="text-[10.5px] font-bold text-stone">
-                        AI 서술형 채점 시스템
-                    </span>
-                    <span class="text-[9.5px] text-stone/70">
-                        LEE KYUNG MIN (2026)
-                    </span>
+                    <a href="https://dorms.school" target="_blank" onclick="openExternalUrl('https://dorms.school', event)" class="text-[10.5px] font-semibold text-stone hover:text-brand-600 hover:underline transition-colors cursor-pointer" title="https://dorms.school 로 이동">
+                        By dorms member tachyon
+                    </a>
                 </div>
             </div>
 
@@ -1104,6 +1101,21 @@
                 window.pywebview.api.toggle_maximize();
             } else {
                 fetch('/api/toggle_maximize', { method: 'POST' }).catch(() => {});
+            }
+        }
+
+        function openExternalUrl(url, e) {
+            if (e) e.preventDefault();
+            if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.open_external_url === 'function') {
+                window.pywebview.api.open_external_url(url);
+            } else {
+                fetch('/api/open_external_url', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                }).catch(() => {
+                    window.open(url, '_blank');
+                });
             }
         }
 

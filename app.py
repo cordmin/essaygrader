@@ -10,6 +10,7 @@ import uuid
 import logging
 import threading
 import time
+import webbrowser
 from flask import Flask, request, jsonify, render_template, send_file
 import webview
 
@@ -125,6 +126,14 @@ class AppApi:
         except Exception:
             ref_window = None
 
+    def open_external_url(self, url: str = "https://dorms.school"):
+        try:
+            webbrowser.open(url)
+            return {"status": "ok"}
+        except Exception as e:
+            logger.error(f"외부 URL 열기 실패: {e}")
+            return {"status": "error", "message": str(e)}
+
 app_api = AppApi()
 
 
@@ -184,6 +193,17 @@ def api_toggle_maximize():
         return jsonify({"status": "ok", "maximized": is_window_maximized})
     except Exception as e:
         logger.error(f"toggle_maximize 실패: {e}")
+        return jsonify({"status": "error", "message": str(e)})
+
+
+@app.route('/api/open_external_url', methods=['POST', 'GET'])
+def api_open_external_url():
+    url = (request.json or {}).get('url', 'https://dorms.school') if request.is_json else 'https://dorms.school'
+    try:
+        webbrowser.open(url)
+        return jsonify({"status": "ok"})
+    except Exception as e:
+        logger.error(f"외부 URL 열기 실패: {e}")
         return jsonify({"status": "error", "message": str(e)})
 
 
@@ -346,7 +366,7 @@ if __name__ == '__main__':
         return False
 
     window = webview.create_window(
-        title="AI 서술형 채점 시스템 - KYUNGMIN AI",
+        title="서술형 채점 프로그램",
         url="http://127.0.0.1:5000",
         width=1270,
         height=800,
