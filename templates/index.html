@@ -494,9 +494,12 @@
                         <div class="flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-stone"><use href="#i-edit-3"/></svg>
                             <h3 class="font-bold text-[13px] text-text-main">문항별 세부 설정</h3>
-                            <div class="flex items-center gap-1 bg-surface-0 px-2 py-0.5 rounded-lg border border-line text-[12px] font-bold text-text-main ml-1.5 shadow-sm">
+                            <div class="flex items-center gap-1 bg-surface-0 px-2 py-0.5 rounded-lg border border-line text-[12px] font-bold text-text-main ml-1.5 shadow-sm select-none">
                                 <button type="button" onclick="prevQuestion()" title="이전 문항" class="hover:text-brand-600 px-1 cursor-pointer transition-colors">◀</button>
-                                <span id="q-pager-indicator" class="text-stone font-semibold text-[11.5px] px-0.5">1문항 / 1문항</span>
+                                <div class="flex items-center gap-0.5">
+                                    <input type="number" id="q-pager-input" min="1" onchange="jumpToQuestion(this.value)" onkeydown="if(event.key==='Enter')this.blur()" class="w-9 py-0.5 text-center font-bold text-[12px] text-brand-600 bg-surface-50 hover:bg-surface-100 border border-line rounded focus:bg-white focus:border-brand-600 outline-none transition-all cursor-pointer">
+                                    <span id="q-pager-total" class="text-stone font-semibold text-[11.5px] px-0.5">/ 1문항</span>
+                                </div>
                                 <button type="button" onclick="nextQuestion()" title="다음 문항" class="hover:text-brand-600 px-1 cursor-pointer transition-colors">▶</button>
                             </div>
                         </div>
@@ -572,7 +575,10 @@
                         <span class="font-bold text-[13px] text-text-main pl-1">문항:</span>
                         <div class="flex items-center gap-1 bg-surface-0 px-2 py-0.5 rounded-lg border border-line text-[12.5px] font-bold text-text-main shadow-sm select-none">
                             <button type="button" onclick="prevCropQuestion()" title="이전 문항" class="hover:text-brand-600 px-1 cursor-pointer transition-colors">◀</button>
-                            <span id="crop-q-pager-indicator" class="text-stone font-bold text-[12.5px] px-1 min-w-[58px] text-center">1번 문항</span>
+                            <div class="flex items-center gap-0.5">
+                                <input type="number" id="crop-q-pager-input" min="1" onchange="jumpToCropQuestion(this.value)" onkeydown="if(event.key==='Enter')this.blur()" class="w-9 py-0.5 text-center font-bold text-[12px] text-brand-600 bg-surface-50 hover:bg-surface-100 border border-line rounded focus:bg-white focus:border-brand-600 outline-none transition-all cursor-pointer">
+                                <span id="crop-q-pager-label" class="text-stone font-bold text-[12px] pr-0.5">번 문항</span>
+                            </div>
                             <button type="button" onclick="nextCropQuestion()" title="다음 문항" class="hover:text-brand-600 px-1 cursor-pointer transition-colors">▶</button>
                         </div>
                         <input type="hidden" id="sel-q" value="0">
@@ -1382,6 +1388,27 @@
             }
         }
 
+        function jumpToQuestion(val) {
+            const num = parseInt(val);
+            if (isNaN(num) || qData.length === 0) {
+                renderQPager();
+                return;
+            }
+            const targetIdx = Math.max(0, Math.min(num - 1, qData.length - 1));
+            selectQ(targetIdx);
+        }
+
+        function renderQPager() {
+            const input = document.getElementById('q-pager-input');
+            const total = document.getElementById('q-pager-total');
+            if (input && total) {
+                const cur = (curQ !== null && curQ >= 0 && curQ < qData.length) ? (curQ + 1) : 1;
+                input.value = cur;
+                input.max = Math.max(1, qData.length);
+                total.innerText = `/ ${Math.max(1, qData.length)}문항`;
+            }
+        }
+
         function renderQList() {
             document.getElementById('q-list').innerHTML = qData.map((q, i) => `
                 <div class="flex justify-between items-center p-2.5 rounded-lg border border-line cursor-pointer transition-colors ${curQ === i ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="selectQ(${i})">
@@ -1389,14 +1416,9 @@
                     <button onclick="deleteQ(event, ${i})" class="${curQ === i ? 'text-white/80 hover:text-white' : 'text-[#F04A4A]'} font-bold px-1.5 rounded cursor-pointer">✖</button>
                 </div>
             `).join('');
-            updateCropQPager();
             
-            const pager = document.getElementById('q-pager-indicator');
-            if (pager) {
-                const total = Math.max(1, qData.length);
-                const current = (curQ !== null && curQ >= 0 && curQ < qData.length) ? (curQ + 1) : 1;
-                pager.innerText = `${current}문항 / ${total}문항`;
-            }
+            renderQPager();
+            updateCropQPager();
         }
 
         function parseRulesToArray(rules) {
@@ -1428,8 +1450,7 @@
                 q.rules = parseRulesToArray(q.rules);
                 renderRuleItems(q.rules);
 
-                const pager = document.getElementById('q-pager-indicator');
-                if (pager) pager.innerText = `${idx + 1}문항 / ${Math.max(1, qData.length)}문항`;
+                renderQPager();
             } catch (e) {
                 console.error("문항 전환 중 에러 방어:", e);
             }
@@ -1907,17 +1928,36 @@
         let curCropQIdx = 0;
 
         function updateCropQPager() {
-            const indicator = document.getElementById('crop-q-pager-indicator');
+            const input = document.getElementById('crop-q-pager-input');
+            const label = document.getElementById('crop-q-pager-label');
             const selQ = document.getElementById('sel-q');
             if (qData.length === 0) {
-                if (indicator) indicator.innerText = '문항 없음';
+                if (input) input.value = 0;
+                if (label) label.innerText = '문항 없음';
                 if (selQ) selQ.value = '0';
                 return;
             }
             if (curCropQIdx >= qData.length) curCropQIdx = qData.length - 1;
             if (curCropQIdx < 0) curCropQIdx = 0;
-            if (indicator) indicator.innerText = `${curCropQIdx + 1}번 문항`;
+            if (input) {
+                input.value = curCropQIdx + 1;
+                input.max = qData.length;
+            }
+            if (label) label.innerText = `번 문항 (/ ${qData.length})`;
             if (selQ) selQ.value = String(curCropQIdx);
+        }
+
+        function jumpToCropQuestion(val) {
+            const num = parseInt(val);
+            if (isNaN(num) || qData.length === 0) {
+                updateCropQPager();
+                return;
+            }
+            const targetIdx = Math.max(0, Math.min(num - 1, qData.length - 1));
+            if (cropper && qData[curCropQIdx]) {
+                qData[curCropQIdx].cropData = cropper.getData();
+            }
+            setCropQuestion(targetIdx);
         }
 
         function prevCropQuestion() {
