@@ -224,17 +224,22 @@
         }
         .chk-custom:hover { border-color: #475569; }
         .chk-custom:checked {
-            background-color: #FFFFFF;
-            border-color: #334155;
+            background-color: #1E293B;
+            border-color: #1E293B;
         }
         .chk-custom:checked::after {
             content: '';
             display: block;
             width: 4px; height: 8px;
-            border: solid #0F172A;
-            border-width: 0 1.5px 1.5px 0;
+            border: solid #FFFFFF;
+            border-width: 0 2px 2px 0;
             transform: rotate(45deg);
             margin-bottom: 2px;
+        }
+        /* 선택된 항목 줄 전체 강조 */
+        #batch-q-list label:has(> .chk-custom:checked) {
+            background-color: #E0E8F0 !important;
+            border-color: #1E293B !important;
         }
 
         /* ── 스크롤바 ── */
@@ -447,15 +452,45 @@
                         <div id="class-area" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
                     </div>
                     
-                    <!-- 2. 출제 문항 카드 -->
-                    <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
-                        <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center justify-between flex-shrink-0">
-                            <h3 class="font-bold text-[13px] text-white flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-white/80"><use href="#i-file-text"/></svg> 출제 문항
-                            </h3>
-                            <button onclick="addQuestion()" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer border border-white/20">+ 문항 추가</button>
+                    <!-- 2. 평가영역 배점합산 카드 + 출제 문항 카드 -->
+                    <div class="flex-1 min-w-0 flex flex-col gap-3">
+                        <!-- 평가영역 배점합산 카드 -->
+                        <div class="bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden shrink-0">
+                            <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center flex-shrink-0">
+                                <h3 class="font-bold text-[13px] text-white flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-white/80"><use href="#i-clipboard-list"/></svg> 평가영역 배점합산
+                                </h3>
+                            </div>
+                            <div class="p-3 flex flex-col gap-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[12.5px] font-bold text-stone">서술형 배점 합계</span>
+                                    <span id="sum-essay-score" class="text-[13px] font-bold text-text-main">0점</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[12.5px] font-bold text-stone">기본점수</span>
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" id="inp-base-score" min="0" value="0" oninput="setBaseScore(this.value)"
+                                               class="fld no-spin w-16 p-1 text-center font-bold text-[13px]">
+                                        <span class="text-[12.5px] font-bold text-stone">점</span>
+                                    </div>
+                                </div>
+                                <div class="border-t border-line pt-2 flex items-center justify-between">
+                                    <span class="text-[12.5px] font-bold text-text-main">총 배점</span>
+                                    <span id="sum-total-score" class="text-[14px] font-black text-brand-600">0점 / 100점</span>
+                                </div>
+                            </div>
                         </div>
-                        <div id="q-list" class="flex-1 overflow-y-auto p-2.5 flex flex-col gap-1.5"></div>
+
+                        <!-- 출제 문항 카드 -->
+                        <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                            <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center justify-between flex-shrink-0">
+                                <h3 class="font-bold text-[13px] text-white flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-white/80"><use href="#i-file-text"/></svg> 출제 문항
+                                </h3>
+                                <button onclick="addQuestion()" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer border border-white/20">+ 문항 추가</button>
+                            </div>
+                            <div id="q-list" class="flex-1 overflow-y-auto p-2.5 flex flex-col gap-1.5"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -570,7 +605,10 @@
                             </div>
                             <input type="hidden" id="sel-q" value="0">
                             <div class="w-px h-4 bg-white/20 mx-1"></div>
-                            <span class="text-[12px] font-medium text-white/80">🖱️ 좌클릭: 영역 지정 / 우클릭: 화면 이동</span>
+                            <span class="flex items-center gap-1.5 text-[12px] font-medium text-white/80">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#FDE047]"></span>
+                                좌클릭: 영역 지정 / 우클릭: 화면 이동
+                            </span>
                         </div>
                         <button onclick="saveCrop()" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-[12px] shadow-sm transition-all cursor-pointer flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5"><use href="#i-flag"/></svg> <span>영역 확정</span>
@@ -611,20 +649,22 @@
             <!-- ── [탭 3] 서술형 채점 결과 ────────────────────────────────── -->
             <div id="tab-3" class="content-body hidden h-full gap-3 overflow-hidden">
                 <!-- 좌측 탐색 사이드바 -->
-                <div class="w-72 flex flex-col gap-[18px] shrink-0">
+                <div class="w-72 flex flex-col gap-3 shrink-0">
                     <!-- 채점결과 열기 / 저장 -->
                     <div class="grid grid-cols-2 gap-2 shrink-0">
-                        <button onclick="document.getElementById('load-res-master').click()" class="h-10 bg-surface-0 hover:bg-surface-50 text-text-main border border-line rounded-xl font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
-                            <svg class="w-3.5 h-3.5"><use href="#i-folder-open"/></svg> 채점결과 열기
+                        <button onclick="document.getElementById('load-res-master').click()"
+                                class="h-12 bg-surface-100 hover:bg-brand-200 text-brand-600 border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
+                            <svg class="w-[15px] h-[15px]"><use href="#i-folder-open"/></svg> 채점결과 열기
                         </button>
-                        <button onclick="saveResults()" class="h-10 bg-surface-0 hover:bg-surface-50 text-text-main border border-line rounded-xl font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
-                            <svg class="w-3.5 h-3.5"><use href="#i-save"/></svg> 채점결과 저장
+                        <button onclick="saveResults()"
+                                class="h-12 bg-surface-100 hover:bg-brand-200 text-brand-600 border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
+                            <svg class="w-[15px] h-[15px]"><use href="#i-save"/></svg> 채점결과 저장
                         </button>
                         <input type="file" id="load-res-master" class="hidden" accept=".json" onchange="loadResults(this)">
                     </div>
 
                     <!-- 진행률 카드 -->
-                    <div class="bg-surface-0 rounded-2xl border border-line p-3.5">
+                    <div class="bg-surface-0 rounded-lg border border-line px-3.5 h-[68px] shrink-0 flex flex-col justify-center">
                         <div class="flex justify-between items-center mb-2">
                             <b class="text-[13px] text-text-main font-bold">전체 채점 진행률</b>
                             <span class="progress-text text-[11px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded border border-brand-200">대기 중</span>
@@ -634,25 +674,21 @@
                         </div>
                     </div>
 
-                    <!-- 채점 실행 (시작 / 일시정지 / 초기화) -->
+                    <!-- 채점 실행 (시작 ↔ 일시정지 ↔ 이어서 채점) / 초기화 -->
                     <div class="flex items-center gap-2 shrink-0">
-                        <button onclick="openBatchGradeModal()"
-                                class="flex-1 h-12 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-[14px] cursor-pointer transition-all flex items-center justify-center gap-1.5 border border-brand-500 shadow-md">
+                        <button id="btn-grade-main" onclick="onMainGradeClick()"
+                                class="flex-1 h-12 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-bold text-[14px] cursor-pointer transition-all flex items-center justify-center gap-1.5 border border-brand-500 shadow-md">
                             <svg class="w-[18px] h-[18px] text-[#FACC15]"><use href="#i-play"/></svg>
                             <span>전체 채점시작</span>
                         </button>
-                        <button id="btn-pause-toggle" onclick="togglePause()" title="채점 일시정지" aria-label="채점 일시정지"
-                                class="w-10 h-10 shrink-0 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-brand-500 cursor-pointer transition-all flex items-center justify-center shadow-sm">
-                            <svg class="w-4 h-4"><use href="#i-pause"/></svg>
-                        </button>
                         <button onclick="openResetModal()" title="채점결과 초기화" aria-label="채점결과 초기화"
-                                class="w-10 h-10 shrink-0 rounded-xl bg-[#F04A4A] hover:bg-[#d93838] text-white cursor-pointer transition-colors flex items-center justify-center shadow-sm">
-                            <svg class="w-4 h-4"><use href="#i-trash"/></svg>
+                                class="w-12 h-12 shrink-0 rounded-lg bg-[#F04A4A] hover:bg-[#d93838] text-white cursor-pointer transition-colors flex items-center justify-center shadow-sm">
+                            <svg class="w-[17px] h-[17px]"><use href="#i-trash"/></svg>
                         </button>
                     </div>
 
                     <!-- 뷰 토글 및 목록 카드 -->
-                    <div class="bg-surface-0 rounded-2xl border border-line flex-1 flex flex-col overflow-hidden">
+                    <div class="bg-surface-0 rounded-lg border border-line flex-1 flex flex-col overflow-hidden mt-[70px]">
                         <!-- 카드 헤더 -->
                         <div class="h-[44px] px-2.5 bg-[#1E293B] border-b border-line flex items-center gap-1.5 shrink-0">
                             <button id="toggle-view-q" onclick="setResultViewMode('Q')" class="view-toggle-btn active flex-1 py-1.5 rounded-lg text-[12.5px] cursor-pointer">문항별 보기</button>
@@ -670,7 +706,7 @@
                 </div>
 
                 <!-- 우측 상세 뷰어 카드 -->
-                <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                <div class="flex-1 bg-surface-0 rounded-lg border border-line flex flex-col overflow-hidden">
                     <!-- 문항별 보기 상세 -->
                     <div id="wrapper-q-detail" class="flex-1 flex flex-col h-full overflow-hidden">
                         <!-- 카드 헤더 -->
@@ -1106,6 +1142,8 @@
         let stuList = [];
         let cropper = null;
         let isPaused = false;
+        let isGrading = false;   // 전체 채점 진행 중 여부 (버튼 상태 전환용)
+        let baseScore = 0;       // 기본점수 (서술형 배점과 합쳐 100점 만점 구성)
         let viewQIdx = null;
         let currentViewSIdx = null; 
         let delTargetIdx = null;
@@ -1160,6 +1198,7 @@
                     stuList = data.stuList;
                     qData = data.qData; 
                     if (data.designSettings) designSettings = data.designSettings;
+                    baseScore = parseInt(data.baseScore) || 0;
                     
                     curQ = null;
                     
@@ -1489,6 +1528,7 @@
             
             renderQPager();
             updateCropQPager();
+            renderScoreSummary();
         }
 
         function parseRulesToArray(rules) {
@@ -1676,6 +1716,36 @@
             document.body.removeChild(ta);
         }
 
+        // 기본점수 + 서술형 배점 합계 표시 (100점 만점 기준)
+        function renderScoreSummary() {
+            const essaySum = qData.reduce((acc, q) => acc + (parseInt(q.max_score) || 0), 0);
+            const total = essaySum + baseScore;
+
+            const essayEl = document.getElementById('sum-essay-score');
+            const totalEl = document.getElementById('sum-total-score');
+            const baseEl = document.getElementById('inp-base-score');
+
+            if (essayEl) essayEl.innerText = `${essaySum}점`;
+            if (baseEl && document.activeElement !== baseEl) baseEl.value = baseScore;
+            if (totalEl) {
+                totalEl.innerText = `${total}점 / 100점`;
+                totalEl.className = (total === 100)
+                    ? "text-[14px] font-black text-emerald-600"
+                    : "text-[14px] font-black text-[#F04A4A]";
+            }
+        }
+
+        function setBaseScore(value) {
+            baseScore = parseInt(value) || 0;
+            renderScoreSummary();
+            triggerBackendAutosave();
+        }
+
+        // 인쇄·엑셀·통계에 쓰는 최종 점수 (기본점수 포함)
+        function finalScore(st) {
+            return baseScore + (parseInt(st.totalScore) || 0);
+        }
+
         function saveData() {
             try {
                 if (curQ === null || !qData[curQ]) return; 
@@ -1695,6 +1765,7 @@
                 } else if (!Array.isArray(q.rules)) {
                     q.rules = [];
                 }
+                renderScoreSummary();
                 triggerBackendAutosave();
             } catch (e) {
                 console.error("자동 저장 중 에러 방어:", e);
@@ -1712,7 +1783,7 @@
                 size: parseInt(row.querySelector('.class-size-input').value) || 0 
             }));
             
-            const dataStr = JSON.stringify({ 문항데이터: qData, 학급정보: cInfo }, null, 2);
+            const dataStr = JSON.stringify({ 문항데이터: qData, 학급정보: cInfo, 기본점수: baseScore }, null, 2);
             
             try {
                 const handle = await window.showSaveFilePicker({ 
@@ -1742,6 +1813,7 @@
                     if (loaded.문항데이터 || loaded.qData) {
                         qData = loaded.문항데이터 || loaded.qData;
                         qData.forEach(q => { q.rules = parseRulesToArray(q.rules); });
+                        baseScore = parseInt(loaded.기본점수) || 0;
 
                         const classData = loaded.학급정보 || loaded.cInfo;
                         if (classData) {
@@ -2154,6 +2226,7 @@
 
         async function testGrade() {
             if (!cropper) return toast("먼저 학생 답안지를 불러와주세요.");
+            if (!hasApiKey()) return toast("API 키를 먼저 등록해주세요.");
             const q = qData[curCropQIdx];
             if (!q) return toast("선택된 문항이 없습니다.");
             document.getElementById('test-result-inner').classList.remove('hidden');
@@ -2219,23 +2292,29 @@
             return result;
         }
 
-        function togglePause() {
-            const btn = document.getElementById('btn-pause-toggle');
-            if (isPaused) {
-                isPaused = false;
-                btn.innerHTML = `<svg class="w-4 h-4"><use href="#i-pause"/></svg>`;
-                btn.title = "채점 일시정지";
-                btn.classList.replace('bg-sky-100', 'bg-amber-100');
-                btn.classList.replace('hover:bg-sky-200', 'hover:bg-amber-200');
-                btn.classList.replace('text-sky-900', 'text-amber-900');
+        // 채점 버튼 1개로 [시작 → 일시정지 → 이어서 채점] 상태 전환
+        function onMainGradeClick() {
+            if (!isGrading) return openBatchGradeModal();
+
+            isPaused = !isPaused;
+            if (isPaused) toast("잠시 후 채점이 일시 정지됩니다");
+            updateGradeButton();
+        }
+
+        function updateGradeButton() {
+            const btn = document.getElementById('btn-grade-main');
+            if (!btn) return;
+
+            const baseClass = "flex-1 h-12 rounded-lg font-bold text-[14px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-md";
+            const blueClass = `${baseClass} bg-brand-600 hover:bg-brand-500 text-white border border-brand-500`;
+            const amberClass = `${baseClass} bg-amber-100 hover:bg-brand-200 text-amber-900 border-2 border-brand-500`;
+
+            if (isGrading && !isPaused) {
+                btn.className = amberClass;
+                btn.innerHTML = `<svg class="w-[18px] h-[18px]"><use href="#i-pause"/></svg><span>채점 일시정지</span>`;
             } else {
-                isPaused = true;
-                btn.innerHTML = `<svg class="w-4 h-4"><use href="#i-play"/></svg>`;
-                btn.title = "이어서 채점";
-                btn.classList.replace('bg-amber-100', 'bg-sky-100');
-                btn.classList.replace('hover:bg-amber-200', 'hover:bg-sky-200');
-                btn.classList.replace('text-amber-900', 'text-sky-900');
-                toast("잠시 후 채점이 일시 정지됩니다");
+                btn.className = blueClass;
+                btn.innerHTML = `<svg class="w-[18px] h-[18px] text-[#FACC15]"><use href="#i-play"/></svg><span>${isGrading ? '이어서 채점' : '전체 채점시작'}</span>`;
             }
         }
 
@@ -2245,7 +2324,10 @@
 
         function executeReset() {
             closeModal('modal-reset');
-            stuList.forEach(st => { 
+            isGrading = false;
+            isPaused = false;
+            updateGradeButton();
+            stuList.forEach(st => {
                 st.results = {}; 
                 st.totalScore = 0; 
             });
@@ -2260,9 +2342,15 @@
             toast("초기화 완료 (임시 저장 파일 완전 삭제됨)");
         }
 
-        function openBatchGradeModal() { 
-            if (stuList.length === 0) return toast("학생 답안지를 먼저 불러와주세요."); 
-            
+        // API 키가 없으면 서버가 전부 '보류'로 응답해 채점이 무의미하므로 사전 차단
+        function hasApiKey() {
+            return apiKeys.some(k => k && k.trim());
+        }
+
+        function openBatchGradeModal() {
+            if (stuList.length === 0) return toast("학생 답안지를 먼저 불러와주세요.");
+            if (!hasApiKey()) return toast("API 키를 먼저 등록해주세요.");
+
             const validQs = qData.map((q, i) => ({...q, idx: i})).filter(q => q.cropData);
             if (validQs.length === 0) return toast("답안 영역이 지정된 문항이 없습니다.");
             
@@ -2308,9 +2396,9 @@
             closeModal('modal-batch'); 
             switchTab(3); 
             
-            isPaused = false; 
-            const btn = document.getElementById('btn-pause-toggle');
-            btn.innerHTML = `<svg class="w-3.5 h-3.5"><use href="#i-pause"/></svg><span>채점 일시 정지</span>`;
+            isPaused = false;
+            isGrading = true;
+            updateGradeButton();
 
             for (let st of stuList) { 
                 if (st.totalScore === undefined) { 
@@ -2320,9 +2408,10 @@
             }
             renderResultLists();
             
-            const totalTasks = stuList.length * pendingBatchIndices.length; 
+            const totalTasks = stuList.length * pendingBatchIndices.length;
             let completed = 0;
 
+            try {
             for (let j of pendingBatchIndices) {
                 const q = qData[j];
                 for (let i = 0; i < stuList.length; i++) {
@@ -2371,9 +2460,14 @@
                     document.querySelectorAll('.progress-text').forEach(el => el.innerText = `${completed}/${totalTasks} 완료`);
                     
                     triggerBackendAutosave();
-                    if (currentResultViewMode === 'Q' && viewQIdx === j) renderResultLists(); 
+                    if (currentResultViewMode === 'Q' && viewQIdx === j) renderResultLists();
                     if (currentResultViewMode === 'S') renderResultLists();
                 }
+            }
+            } finally {
+                isGrading = false;
+                isPaused = false;
+                updateGradeButton();
             }
         }
 
@@ -2421,7 +2515,7 @@
                         if (isPending) {
                             badgeHtml = `<span class="px-2 py-0.5 bg-[#F04A4A]/10 text-[#F04A4A] border border-[#F04A4A]/30 text-[11px] rounded font-bold">보류</span>`;
                         } else {
-                            badgeHtml = `<span class="px-2 py-0.5 bg-brand-50 text-brand-600 border border-brand-200 text-[11px] rounded font-bold">${st.totalScore}점</span>`;
+                            badgeHtml = `<span class="px-2 py-0.5 bg-brand-50 text-brand-600 border border-brand-200 text-[11px] rounded font-bold">${finalScore(st)}점</span>`;
                         }
                     }
                     return `
@@ -2467,7 +2561,7 @@
             if (!filterArea) return;
 
             // 어두운 카드 헤더 위에 놓이므로 선택 시 흰 배경, 미선택 시 반투명 흰색
-            const btnClass = (isActive) => `px-2.5 py-1 rounded-md text-[12px] font-bold cursor-pointer transition-colors ${isActive ? 'bg-white text-brand-600' : 'bg-white/10 hover:bg-white/20 text-white/80 border border-white/25'}`;
+            const btnClass = (isActive) => `px-2.5 py-1 rounded-lg text-[12px] font-bold cursor-pointer transition-colors ${isActive ? 'bg-white text-brand-600' : 'bg-white/10 hover:bg-white/20 text-white/80 border border-white/25'}`;
 
             const allBtn = `
                 <button class="${btnClass(currentQClassFilter === '전체')}" onclick="setQClassFilter('전체', ${qIdx})">전체</button>
@@ -2500,7 +2594,7 @@
                 const res = st.results ? st.results[qIdx] : null;
                 if (!res) {
                     return `
-                        <div class="bg-surface-0 p-4 rounded-xl border border-line flex justify-between items-center">
+                        <div class="bg-surface-0 p-4 rounded-lg border border-line flex justify-between items-center">
                             <b class="text-text-main text-[13.5px]">${st.name}</b>
                             <span class="text-stone font-bold text-[12px]">대기 중</span>
                         </div>
@@ -2515,12 +2609,12 @@
                 const scoreColor = res.score === '보류' ? 'text-[#F04A4A]' : 'text-brand-600';
                 
                 return `
-                    <div class="bg-surface-0 p-5 rounded-xl border border-line">
+                    <div class="bg-surface-0 p-5 rounded-lg border border-line">
                         <div class="flex justify-between items-center mb-3">
                             <h3 class="font-bold text-[14px] text-text-main flex items-center gap-2">
                                 <span>${st.name}</span>
                             </h3>
-                            <span class="text-[12px] text-stone font-semibold">만점: ${qData[qIdx] ? qData[qIdx].max_score : 0}점</span>
+                            <span class="text-[12px] text-stone font-semibold">배점: ${qData[qIdx] ? qData[qIdx].max_score : 0}점</span>
                         </div>
                         <div class="bg-surface-50 rounded-lg p-3 text-center mb-3 border border-dashed border-line flex justify-center">
                             ${imgTag}
@@ -2538,7 +2632,7 @@
                                 <label class="text-[12px] font-bold text-stone text-center mb-1">최종 점수</label>
                                 <input type="text" id="ov-sc-${stIdx}-${qIdx}" value="${res.score}" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="fld text-center font-bold text-[18px] ${scoreColor} h-full">
                             </div>
-                            <button onclick="overrideScore(${stIdx}, ${qIdx})" class="px-4 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center">저장</button>
+                            <div class="flex flex-col shrink-0"><span class="text-[12px] font-bold mb-1 invisible">저장</span><button onclick="overrideScore(${stIdx}, ${qIdx})" class="px-4 h-full bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center">저장</button></div>
                         </div>
                     </div>
                 `;
@@ -2550,8 +2644,13 @@
         }
         
         function viewSDetail(idx) {
+            // 선택된 학생만 진한 남색으로 표시 (문항별 보기와 동일 방식)
             document.querySelectorAll('.student-item').forEach((el) => {
-                el.classList.remove('bg-brand-50', 'border-brand-300');
+                const elIdx = parseInt(el.getAttribute('data-sidx'));
+                const baseClass = 'student-item flex justify-between items-center px-3.5 py-2.5 rounded-lg border border-line cursor-pointer ';
+                el.className = baseClass + (elIdx === idx
+                    ? 'bg-brand-600 text-white font-bold'
+                    : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold');
             });
             const st = stuList[idx]; 
             
@@ -2577,10 +2676,10 @@
                 const scoreColor = res.score === '보류' ? 'text-[#F04A4A]' : 'text-brand-600';
                 
                 listDiv.innerHTML += `
-                    <div class="bg-surface-0 p-5 rounded-xl border border-line">
+                    <div class="bg-surface-0 p-5 rounded-lg border border-line">
                         <div class="flex justify-between items-center mb-3">
                             <h3 class="font-bold text-[14px] text-text-main">${q.title}</h3>
-                            <span class="text-[12px] text-stone font-semibold">만점: ${q.max_score}점</span>
+                            <span class="text-[12px] text-stone font-semibold">배점: ${q.max_score}점</span>
                         </div>
                         <div class="bg-surface-50 rounded-lg p-3 text-center mb-3 border border-dashed border-line flex justify-center">
                             ${imgTag}
@@ -2598,7 +2697,7 @@
                                 <label class="text-[12px] font-bold text-stone text-center mb-1">최종 점수</label>
                                 <input type="text" id="ov-sc-s-${idx}-${j}" value="${res.score}" onkeydown="handleShortcut(event, ${idx}, ${j})" class="fld text-center font-bold text-[18px] ${scoreColor} h-full">
                             </div>
-                            <button onclick="overrideScore(${idx}, ${j})" class="px-4 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center">저장</button>
+                            <div class="flex flex-col shrink-0"><span class="text-[12px] font-bold mb-1 invisible">저장</span><button onclick="overrideScore(${idx}, ${j})" class="px-4 h-full bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center">저장</button></div>
                         </div>
                     </div>
                 `;
@@ -2717,7 +2816,7 @@
                 let row = { 
                     '소속': st.class, 
                     '학생명': st.name, 
-                    '총점': isPending ? "보류(확인요망)" : st.totalScore 
+                    '총점': isPending ? "보류(확인요망)" : finalScore(st) 
                 };
                 qData.forEach((q, j) => { 
                     if (st.results[j]) { 
@@ -2775,7 +2874,7 @@
                 return; 
             }
 
-            let scores = stuList.map(s => Object.values(s.results).some(r => r.score === '보류') ? 0 : parseInt(s.totalScore || 0));
+            let scores = stuList.map(s => Object.values(s.results).some(r => r.score === '보류') ? 0 : finalScore(s));
             let totalAvg = (scores.reduce((a, b) => a + b, 0) / stuList.length).toFixed(2); 
             let maxGlobal = Math.max(...scores);
             
@@ -2829,7 +2928,7 @@
             
             uniqueClasses.forEach(cls => {
                 let clsStus = stuList.filter(s => s.class === cls); 
-                let clsScores = clsStus.map(s => Object.values(s.results).some(r => r.score === '보류') ? 0 : parseInt(s.totalScore || 0));
+                let clsScores = clsStus.map(s => Object.values(s.results).some(r => r.score === '보류') ? 0 : finalScore(s));
                 let clsSum = clsScores.reduce((a, b) => a + b, 0); 
                 let clsAvg = (clsSum / clsStus.length).toFixed(2);
                 tableRowsHtml += `
@@ -2918,6 +3017,18 @@
             let targetStudents = (mode === '단건') ? [stuList[targetKey]] : ((targetKey === '전체') ? stuList : stuList.filter(s => s.class === targetKey));
             if (targetStudents.length === 0) return toast("출력할 대상이 없습니다.");
 
+            // 채점이 끝나지 않은 학생이 있으면 인쇄 중단 (점수가 실제와 다르게 찍히는 것 방지)
+            const gradedQCount = qData.filter(q => q.cropData).length;
+            const notDone = targetStudents.filter(st => {
+                const results = st.results || {};
+                const done = Object.values(results).filter(r => r && r.score !== "보류" && r.score !== "대기").length;
+                return done < gradedQCount;
+            });
+            if (notDone.length > 0) {
+                const names = notDone.slice(0, 3).map(st => `${st.class} ${st.num}번`).join(", ");
+                return toast(`채점이 끝나지 않은 학생이 있습니다 (${names}${notDone.length > 3 ? ` 외 ${notDone.length - 3}명` : ''}). 채점하거나 점수를 직접 입력한 뒤 인쇄해주세요.`);
+            }
+
             let fullHtml = "";
             targetStudents.forEach(st => {
                 let overlays = "";
@@ -2952,7 +3063,7 @@
 
                 let totalScoreHtml = `
                     <div style="position: absolute; right: 5%; top: 3%; font-family: 'Nanum Pen Script', cursive; font-size: 55px; color: #ff0000; transform: rotate(-3deg) scale(${designSettings.scoreSize}); opacity: 1.0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                        <span style="line-height: 1;">${st.totalScore}점</span>
+                        <span style="line-height: 1;">${finalScore(st)}점</span>
                         <svg viewBox="0 0 100 20" style="width: 90px; height: 20px; margin-top: -5px; overflow: visible;">
                             <path d="M -5,15 L 90,0 M 0,20 L 95,5" fill="none" stroke="#ff0000" stroke-width="3.5" stroke-linecap="round" />
                         </svg>
@@ -3079,7 +3190,8 @@
                 const packageData = {
                     stuList: stuList,
                     qData: qData,
-                    designSettings: designSettings 
+                    designSettings: designSettings,
+                    baseScore: baseScore
                 };
                 fetch('/api/autosave', {
                     method: 'POST',
