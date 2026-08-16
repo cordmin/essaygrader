@@ -127,15 +127,11 @@
         <!-- 백색 메인 카드 컨테이너 -->
         <div class="flex-1 min-h-0 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
             
-            <!-- 서브 툴바 헤더 (과목별 템플릿 타이틀 + 검색창) -->
+            <!-- 서브 툴바 헤더 (과목별 템플릿 타이틀) -->
             <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
                 <div class="flex items-center gap-1.5">
                     <svg class="w-4 h-4 text-stone" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
                     <h3 class="font-bold text-[13px] text-text-main">과목별 추천 템플릿</h3>
-                </div>
-                <div class="relative w-52">
-                    <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-stone" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                    <input type="text" id="search-input" oninput="searchTemplates(this.value)" placeholder="키워드 검색" class="fld w-full pl-8 pr-2.5 py-1 text-[12px]">
                 </div>
             </div>
 
@@ -207,7 +203,6 @@
         ];
 
         let currentCat = 'common';
-        let currentSearch = '';
         const channel = new BroadcastChannel('grading_ref_channel');
 
         function filterCategory(cat) {
@@ -222,18 +217,9 @@
             renderList();
         }
 
-        function searchTemplates(val) {
-            currentSearch = (val || '').trim().toLowerCase();
-            renderList();
-        }
-
         function renderList() {
             const listEl = document.getElementById('template-list');
-            const filtered = REF_TEMPLATES.filter(item => {
-                const matchesCat = (item.cat === currentCat);
-                const matchesSearch = !currentSearch || item.text.toLowerCase().includes(currentSearch) || item.badge.toLowerCase().includes(currentSearch) || item.tag.toLowerCase().includes(currentSearch);
-                return matchesCat && matchesSearch;
-            });
+            const filtered = REF_TEMPLATES.filter(item => item.cat === currentCat);
 
             if (filtered.length === 0) {
                 listEl.innerHTML = `
