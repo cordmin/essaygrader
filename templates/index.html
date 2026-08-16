@@ -535,7 +535,7 @@
                         <button onclick="deleteAllStudents()" title="모든 답안지 삭제" class="w-9 h-9 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shrink-0 shadow-sm" aria-label="모든 답안지 삭제">
                             <svg class="w-4 h-4"><use href="#i-trash"/></svg>
                         </button>
-                        <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 h-9 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
+                        <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 h-9 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
                             <svg class="w-4 h-4 text-white/90"><use href="#i-upload"/></svg> <span>학생답안 불러오기</span>
                         </button>
                         <input type="file" id="pdf-upload" class="hidden" accept=".pdf,application/pdf" onchange="processPDF(this)">
