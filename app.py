@@ -75,7 +75,7 @@ def api_open_ref_window():
                 ref_window = None
 
         ref_window = webview.create_window(
-            title="과목별 채점 기준 참고 가이드 - KYUNGMIN AI",
+            title="참고 기준",
             url="http://127.0.0.1:5000/ref_guide",
             width=620,
             height=680,
@@ -265,7 +265,7 @@ if __name__ == '__main__':
                     except Exception:
                         ref_window = None
                 ref_window = webview.create_window(
-                    title="과목별 채점 기준 참고 가이드 - KYUNGMIN AI",
+                    title="참고 기준",
                     url="http://127.0.0.1:5000/ref_guide",
                     width=620,
                     height=680,
