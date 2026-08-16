@@ -523,16 +523,56 @@
                                     <textarea id="inp-model" rows="5" oninput="saveData()" placeholder="모범 답안을 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
                                 </div>
                                 <div>
-                                    <label class="block font-bold text-[13px] text-text-main mb-1.5">3. 채점 기준 및 인정답안</label>
-                                    <textarea id="inp-rule" rows="6" oninput="saveData()" placeholder="채점 기준을 구체적으로 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
-                                </div>
-
-                                <div class="pt-2">
-                                    <div class="flex items-center justify-between mb-2">
-                                        <label class="font-bold text-[13px] text-text-main">4. 키워드 채점 (가감점 설정)</label>
-                                        <button onclick="addKeyword()" class="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer">+ 키워드 추가</button>
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <label class="font-bold text-[13px] text-text-main">3. 채점 기준 및 인정 답안</label>
+                                        <button type="button" onclick="addRuleItem()" class="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-sm">
+                                            <svg class="w-3.5 h-3.5"><use href="#i-plus"/></svg>
+                                            <span>기준 추가</span>
+                                        </button>
                                     </div>
-                                    <div id="kw-area" class="flex flex-col gap-2"></div>
+
+                                    <!-- 작성 예시 참조 테이블 (드래그하여 복사 가능) -->
+                                    <div class="mb-3 bg-surface-50 rounded-xl border border-line p-3 select-text">
+                                        <div class="flex items-center gap-1.5 mb-2 text-stone font-bold text-[12px]">
+                                            <svg class="w-4 h-4 text-brand-600"><use href="#i-info"/></svg>
+                                            <span>작성 예시 가이드 (아래 예시 문구를 드래그하여 복사·활용할 수 있습니다)</span>
+                                        </div>
+                                        <div class="overflow-x-auto rounded-lg border border-line bg-surface-0">
+                                            <table class="w-full text-left border-collapse text-[12px]">
+                                                <thead>
+                                                    <tr class="bg-surface-100 text-stone border-b border-line">
+                                                        <th class="p-2 w-28 text-center font-bold">유형</th>
+                                                        <th class="p-2 font-bold">권장 작성 문구 (드래그하여 복사)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-line text-text-main">
+                                                    <tr class="hover:bg-surface-50">
+                                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">부분점수 제한</td>
+                                                        <td class="p-2 font-mono text-[12px] select-all cursor-text text-stone">이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.</td>
+                                                    </tr>
+                                                    <tr class="hover:bg-surface-50">
+                                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">필수조건 명시</td>
+                                                        <td class="p-2 font-mono text-[12px] select-all cursor-text text-stone">(조건 A)와 (조건 B)를 모두 서술해야 만점, 둘 중 하나라도 누락되거나 틀리면 0점 처리.</td>
+                                                    </tr>
+                                                    <tr class="hover:bg-surface-50">
+                                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">유사답안 인정</td>
+                                                        <td class="p-2 font-mono text-[12px] select-all cursor-text text-stone">'기압 감소', '주변 압력 하강' 등 동의어 및 유사 표현도 모두 정답 인정.</td>
+                                                    </tr>
+                                                    <tr class="hover:bg-surface-50">
+                                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">감점방지 지침</td>
+                                                        <td class="p-2 font-mono text-[12px] select-all cursor-text text-stone">맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념만 충족하면 만점 부여.</td>
+                                                    </tr>
+                                                    <tr class="hover:bg-surface-50">
+                                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">단위 감점</td>
+                                                        <td class="p-2 font-mono text-[12px] select-all cursor-text text-stone">단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- 동적 채점 기준 목록 영역 (자동 넘버링) -->
+                                    <div id="rule-area" class="flex flex-col gap-2"></div>
                                 </div>
                             </div>
                         </div>
@@ -1281,10 +1321,9 @@
             qData.push({ 
                 title: `${qData.length + 1}번 문항`, 
                 max_score: 10, 
-                question:'', 
-                model:'', 
-                rules: "  [ 본 내용은 예시입니다. 이곳을 수정해서 사용하세요 ]\n\n 1. 이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.\n 2. (조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락거나 틀리면 무조건 0점 처리.\n 3. 맞춤법, 띄어쓰기, 문맥의 어색함 등을 이유로 감점 절대 금지. (조건 C)만 충족하면 무조건 만점 부여.", 
-                keywords: [], 
+                question: '', 
+                model: '', 
+                rules: [], 
                 cropData: null 
             }); 
             renderQList(); 
@@ -1300,15 +1339,37 @@
             
             document.getElementById('btn-confirm-q-delete').onclick = function() {
                 closeModal('modal-q-delete'); 
-                qData.splice(qDeleteTargetIdx, 1); 
+                const targetIdx = qDeleteTargetIdx;
+                qData.splice(targetIdx, 1); 
                 qData.forEach((q, i) => { q.title = `${i + 1}번 문항`; });
-                if (curQ === qDeleteTargetIdx) {
-                    curQ = Math.max(0, qDeleteTargetIdx - 1); 
-                } else if (curQ > qDeleteTargetIdx) {
+
+                // 학생 채점 결과 인덱스 안전 재정렬
+                stuList.forEach(st => {
+                    if (st.results && typeof st.results === 'object') {
+                        const newRes = {};
+                        Object.keys(st.results).forEach(k => {
+                            const keyNum = parseInt(k, 10);
+                            if (keyNum < targetIdx) {
+                                newRes[keyNum] = st.results[k];
+                            } else if (keyNum > targetIdx) {
+                                newRes[keyNum - 1] = st.results[k];
+                            }
+                        });
+                        st.results = newRes;
+                        st.totalScore = calcStudentTotalScore(st);
+                    }
+                });
+
+                if (curQ === targetIdx) {
+                    curQ = Math.max(0, targetIdx - 1); 
+                } else if (curQ > targetIdx) {
                     curQ--;
                 }
                 renderQList(); 
                 selectQ(curQ); 
+                if (typeof renderResultLists === 'function') renderResultLists();
+                refreshOverallProgress();
+                triggerBackendAutosave();
                 toast("문항이 삭제되었습니다.");
             };
         }
@@ -1321,6 +1382,14 @@
                 </div>
             `).join('');
             document.getElementById('sel-q').innerHTML = qData.map((q, i) => `<option value="${i}">${q.title}</option>`).join('');
+        }
+
+        function parseRulesToArray(rules) {
+            if (Array.isArray(rules)) return rules;
+            if (!rules || typeof rules !== 'string') return [];
+            return rules.split('\n')
+                .map(line => line.replace(/^\s*\d+[\.\)]\s*/, '').trim())
+                .filter(line => line.length > 0 && !line.includes('본 내용은 예시입니다'));
         }
 
         function selectQ(idx) {
@@ -1337,62 +1406,89 @@
                 const elScore = document.getElementById('inp-score');
                 const elQuest = document.getElementById('inp-quest');
                 const elModel = document.getElementById('inp-model');
-                const elRule = document.getElementById('inp-rule');
                 
                 if(elScore) elScore.value = q.max_score || 0; 
                 if(elQuest) elQuest.value = q.question || '';
                 if(elModel) elModel.value = q.model || ''; 
-                if(elRule) elRule.value = q.rules || '';
                 
-                renderKw(q.keywords || []);
+                q.rules = parseRulesToArray(q.rules);
+                renderRuleItems(q.rules);
             } catch (e) {
                 console.error("문항 전환 중 에러 방어:", e);
             }
         }
 
-        function renderKw(keywords) {
-            document.getElementById('kw-area').innerHTML = keywords.map((k, i) => `
-                <div class="keyword-item flex items-center gap-2 bg-surface-50 p-2 rounded-lg border border-line">
-                    <input type="text" placeholder="키워드" value="${k.word}" oninput="saveData()" class="kw-w fld flex-[2] p-1.5 text-[12.5px]">
-                    <input type="number" placeholder="점수" value="${k.point}" oninput="saveData()" class="kw-p fld flex-1 p-1.5 text-[12.5px] text-center">
-                    <button onclick="deleteKw(${i})" class="text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded font-bold px-2 py-0.5 cursor-pointer">✖</button>
-                </div>
-            `).join('');
+        function renderRuleItems(rules) {
+            const area = document.getElementById('rule-area');
+            if (!area) return;
+            if (!Array.isArray(rules) || rules.length === 0) {
+                area.innerHTML = `
+                    <div class="p-3.5 rounded-xl border border-dashed border-line text-center bg-surface-50/50">
+                        <p class="text-stone text-[12px] mb-1.5 font-semibold">등록된 채점 기준이 없습니다. 아래 버튼으로 추가하세요.</p>
+                        <button type="button" onclick="addRuleItem()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-100 text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer shadow-sm">
+                            + 채점 기준 추가
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            area.innerHTML = rules.map((r, i) => {
+                const textVal = (typeof r === 'string' ? r : (r && r.text ? r.text : '')).replace(/"/g, '&quot;');
+                return `
+                    <div class="rule-item flex items-center gap-2 bg-surface-50 p-2 rounded-xl border border-line">
+                        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-brand-600 text-white font-bold text-[12px] shrink-0">${i + 1}</span>
+                        <input type="text" placeholder="예: '주변 압력이 떨어진다' 등 유사 표현도 정답 인정" value="${textVal}" oninput="saveData()" class="rule-input fld flex-1 p-2 text-[13px]">
+                        <button type="button" onclick="deleteRuleItem(${i})" title="기준 삭제" class="text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded-lg font-bold px-2 py-1 cursor-pointer transition-colors">✖</button>
+                    </div>
+                `;
+            }).join('');
         }
 
-        function addKeyword() { 
-            if(!qData[curQ].keywords) qData[curQ].keywords = [];
-            qData[curQ].keywords.push({word:'', point:''}); 
-            renderKw(qData[curQ].keywords); 
+        function addRuleItem() { 
+            if (curQ === null || !qData[curQ]) return;
+            if (!Array.isArray(qData[curQ].rules)) {
+                qData[curQ].rules = parseRulesToArray(qData[curQ].rules);
+            }
+            qData[curQ].rules.push('');
+            renderRuleItems(qData[curQ].rules); 
             saveData(); 
+            const inputs = document.querySelectorAll('.rule-input');
+            if (inputs.length > 0) {
+                inputs[inputs.length - 1].focus();
+            }
         }
 
-        function deleteKw(idx) { 
-            qData[curQ].keywords.splice(idx, 1); 
-            renderKw(qData[curQ].keywords); 
+        function deleteRuleItem(idx) { 
+            if (curQ === null || !qData[curQ]) return;
+            if (!Array.isArray(qData[curQ].rules)) {
+                qData[curQ].rules = parseRulesToArray(qData[curQ].rules);
+            }
+            qData[curQ].rules.splice(idx, 1); 
+            renderRuleItems(qData[curQ].rules); 
             saveData(); 
         }
 
         function saveData() {
             try {
-                if(curQ === null || !qData[curQ]) return; 
+                if (curQ === null || !qData[curQ]) return; 
                 
                 const q = qData[curQ];
                 const elScore = document.getElementById('inp-score');
                 const elQuest = document.getElementById('inp-quest');
                 const elModel = document.getElementById('inp-model');
-                const elRule = document.getElementById('inp-rule');
 
-                if(elScore) q.max_score = elScore.value; 
-                if(elQuest) q.question = elQuest.value;
-                if(elModel) q.model = elModel.value; 
-                if(elRule) q.rules = elRule.value;
+                if (elScore) q.max_score = elScore.value; 
+                if (elQuest) q.question = elQuest.value;
+                if (elModel) q.model = elModel.value; 
 
-                const items = document.querySelectorAll('.keyword-item');
-                q.keywords = Array.from(items).map(item => ({ 
-                    word: item.querySelector('.kw-w').value, 
-                    point: item.querySelector('.kw-p').value 
-                }));
+                const ruleInputs = document.querySelectorAll('.rule-input');
+                if (ruleInputs.length > 0) {
+                    q.rules = Array.from(ruleInputs).map(inp => inp.value.trim()).filter(v => v.length > 0);
+                } else if (!Array.isArray(q.rules)) {
+                    q.rules = [];
+                }
+                triggerBackendAutosave();
             } catch (e) {
                 console.error("자동 저장 중 에러 방어:", e);
             }
@@ -1438,7 +1534,7 @@
                     const loaded = JSON.parse(e.target.result);
                     if (loaded.문항데이터 || loaded.qData) {
                         qData = loaded.문항데이터 || loaded.qData;
-                        qData.forEach(q => { if (!q.keywords) q.keywords = []; });
+                        qData.forEach(q => { q.rules = parseRulesToArray(q.rules); });
 
                         const classData = loaded.학급정보 || loaded.cInfo;
                         if (classData) {
@@ -1460,7 +1556,7 @@
                         }
                     } else { 
                         qData = loaded; 
-                        qData.forEach(q => { if (!q.keywords) q.keywords = []; });
+                        qData.forEach(q => { q.rules = parseRulesToArray(q.rules); });
                     } 
                     curQ = null; 
                     renderQList(); 

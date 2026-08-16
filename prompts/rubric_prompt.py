@@ -1,25 +1,28 @@
 """
-AI 채점 프롬프트 템플릿 모듈 (교사 채점 기준 및 인정답안 최우선 적용)
+AI 채점 프롬프트 템플릿 모듈 (교사 채점 기준 및 인정 답안 최우선 적용)
 """
 
 def build_grading_prompt(rubric: dict) -> str:
     """루브릭 및 채점 기준 데이터를 결합하여 Gemini 채점 프롬프트 생성"""
-    keywords_text = ""
-    for kw in rubric.get('keywords', []):
-        if kw.get('word'):
-            keywords_text += f"- '{kw['word']}' 포함 시 {kw.get('point', 0)}점 반영\n"
-
-    teacher_rules = (rubric.get('rules') or '').strip()
-    if not teacher_rules:
+    rules_data = rubric.get('rules', [])
+    if isinstance(rules_data, list):
+        filtered_rules = [r.strip() for r in rules_data if r and isinstance(r, str) and r.strip()]
+        if filtered_rules:
+            teacher_rules = "\n".join([f"{i+1}. {r}" for i, r in enumerate(filtered_rules)])
+        else:
+            teacher_rules = "별도 특별 지침 없음 (모범 답안 및 배점 기준으로 평가)"
+    elif isinstance(rules_data, str) and rules_data.strip():
+        teacher_rules = rules_data.strip()
+    else:
         teacher_rules = "별도 특별 지침 없음 (모범 답안 및 배점 기준으로 평가)"
 
     prompt = f"""당신은 한국의 중·고등학교 서술형 정기고사 답안을 공정하고 엄격하게 채점하는 전문 수석 채점관입니다.
 제공된 학생 답안 이미지를 초정밀 판독하고, 아래의 [최상위 평가 규정]에 따라 점수를 산출하여 반드시 순수 JSON으로만 출력하십시오.
 
 ══════════════════════════════════════════════════════════════════════
-⭐ [최상위 절대 평가 규정: 교사의 채점 기준 및 인정답안 절대 준수] ⭐
+⭐ [최상위 절대 평가 규정: 교사의 채점 기준 및 인정 답안 절대 준수] ⭐
 ══════════════════════════════════════════════════════════════════════
-1. [교사의 채점 기준 및 인정답안]은 모든 채점 판단(정답/오답, 부분점수, 유사표현 인정, 감점 요인 등)에서 최우선으로 지배하는 '절대 법령(Absolute Law)'입니다.
+1. [교사의 채점 기준 및 인정 답안]은 모든 채점 판단(정답/오답, 부분점수, 유사표현 인정, 감점 요인 등)에서 최우선으로 지배하는 '절대 법령(Absolute Law)'입니다.
 2. AI의 자체적인 사전 상식이나 일반적 문맥보다 교사가 제시한 기준을 100% 최우선 적용하십시오.
 3. 교사가 인정하기로 명시한 단어/표현/문맥은 모범 답안과 서술 형태가 달라도 반드시 정답(또는 명시된 점수)으로 처리하십시오.
 4. 교사가 감점 또는 0점 처리하기로 명시한 조건(특정 키워드 누락, 오개념, 조건 미충족, 단위 누락 등)이 발견되면 예외 없이 엄격하게 감점 또는 0점 처리하십시오.
@@ -44,11 +47,8 @@ def build_grading_prompt(rubric: dict) -> str:
 ■ 모범 답안: 
 {rubric.get('model', '없음')}
 
-■ ⭐ [핵심 지침] 교사의 채점 기준 및 인정답안:
+■ ⭐ [핵심 지침] 교사의 채점 기준 및 인정 답안:
 {teacher_rules}
-
-■ 가감점 키워드 조건:
-{keywords_text if keywords_text else '없음'}
 
 ══════════════════════════════════════════════════════════════════════
 [필수 출력 JSON 형식]
