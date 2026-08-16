@@ -1,0 +1,219 @@
+/* ── 테마 CSS 변수 및 전역 스타일 ─────────────────────────────────── */
+:root {
+    --brand-50:  239 246 255;
+    --brand-100: 219 234 254;
+    --brand-200: 191 219 254;
+    --brand-500:  59 130 246;
+    --brand-600:  37  99 235;
+    --brand-700:  29  78 216;
+
+    --surface-0:   255 255 255; /* 백색 카드면 */
+    --surface-50:  248 250 252; /* 폼 백그라운드 */
+    --surface-100: 241 245 249; /* 캔버스 바탕 #F1F5F9 */
+    --surface-200: 203 213 225; /* 선명한 보더 라인 */
+    --surface-300: 148 163 184;
+
+    /* 타이틀바 & 메인 프레임: #1E293B 슬레이트 메인 다크 */
+    --chrome:            30  41  59;   /* #1E293B */
+    --chrome-hover:      49  63  82;   /* #313F52 */
+    --chrome-border:     20  28  41;
+    --chrome-soft:      240 244 248;
+    --chrome-soft-hover:224 232 240;
+
+    --head: 241 245 249;        /* 표 머리 */
+    --line: 148 163 184;        /* 헤어라인 진한 슬레이트 (#94A3B8) */
+    --text-main:  30  41  59;   /* #1E293B — 메인 텍스트 */
+    --stone:      74  85 101;   /* #4A5565 — 보조 텍스트 */
+    --pebble:    148 163 184;   /* 플레이스홀더 */
+    --chrome-text: 255 255 255;
+    --brand-text:  255 255 255;
+
+    /* 포인트 컬러 */
+    --coral: 240  74  74;       /* #F04A4A 포인트 코랄 레드 */
+}
+
+html {
+    font-size: clamp(12.5px, 0.75vw + 3px, 14.5px);
+}
+
+body {
+    margin: 0;
+    font-family: haffer, Inter, "General Sans", Geist, "Pretendard Variable", Pretendard,
+                 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI",
+                 "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    background-color: rgb(var(--chrome));
+}
+
+input, textarea, select, [contenteditable="true"] {
+    user-select: text;
+}
+
+/* 타이틀바 스타일 및 드래그 영역 */
+.sky {
+    background-color: #1E293B;
+    background-image: none;
+    border-bottom: 1px solid #475569;
+}
+.pywebview-drag-region {
+    -webkit-app-region: drag;
+}
+.pywebview-drag-region button,
+.pywebview-drag-region a,
+.pywebview-drag-region input {
+    -webkit-app-region: no-drag;
+}
+
+/* 스크롤바 미니멀 커스텀 */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
+
+/* 정밀 폼 입력 필드 (.fld) */
+.fld {
+    background-color: rgb(var(--surface-50));
+    color: rgb(var(--text-main));
+    border: 1px solid rgb(var(--line));
+    border-radius: 8px;
+    outline: none;
+    transition: all 0.15s ease;
+    font-family: inherit;
+    font-size: 13px;
+}
+.fld:focus {
+    border-color: rgb(var(--brand-600));
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    background-color: rgb(var(--surface-0));
+}
+
+/* 학급/인원 및 배점 입력폼 순백색 배경 강제 */
+#class-area .fld,
+#inp-score {
+    background-color: #FFFFFF !important;
+}
+
+/* 사이드바 메뉴 활성화 스타일 */
+.menu-item.active {
+    background-color: #1E293B !important;
+    color: #FFFFFF !important;
+    font-weight: 700;
+}
+.menu-item.active svg {
+    color: #FFFFFF !important;
+}
+
+/* 뷰 토글 버튼 스타일 */
+.view-toggle-btn {
+    background-color: transparent;
+    color: rgb(var(--stone));
+    font-weight: 600;
+    transition: all 0.15s ease;
+}
+.view-toggle-btn.active {
+    background-color: #FFFFFF;
+    color: rgb(var(--brand-600));
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* 키워드 오답/애매 마크업 하이라이트 */
+.markup-wrong {
+    color: #F04A4A;
+    background-color: #FEE2E2;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-weight: 700;
+    text-decoration: line-through;
+}
+.markup-ambiguous {
+    color: #D97706;
+    background-color: #FEF3C7;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-weight: 700;
+}
+
+/* 답안지 크롭 뷰포트 */
+.img-container {
+    background-color: #0F172A;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+}
+.canvas-wrapper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    width: 100%;
+    height: 100%;
+}
+.canvas-wrapper img {
+    display: block;
+    max-width: 100%;
+}
+
+/* 커스텀 체크박스 */
+.chk-custom {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid rgb(var(--line));
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+    background-color: #FFFFFF;
+    transition: all 0.15s ease;
+}
+.chk-custom:checked {
+    background-color: rgb(var(--brand-600));
+    border-color: rgb(var(--brand-600));
+}
+.chk-custom:checked::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 2px;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* 인쇄 레이아웃 제어 */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #print-container,
+    #print-container * {
+        visibility: visible;
+    }
+    #print-container {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+    }
+    .print-card {
+        page-break-after: always;
+    }
+}
