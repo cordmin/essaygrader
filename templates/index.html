@@ -528,11 +528,11 @@
                 <!-- 학생 답안지 목록 카드 -->
                 <div class="w-72 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden shrink-0">
                     <div class="p-3 bg-[#1E293B] text-white border-b border-line flex flex-col gap-2">
-                        <div class="flex items-center gap-1.5">
-                            <button onclick="deleteAllStudents()" title="모든 답안지 삭제" class="p-2 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shrink-0" aria-label="모든 답안지 삭제">
+                        <div class="flex items-center gap-2">
+                            <button onclick="deleteAllStudents()" title="모든 답안지 삭제" class="w-9 h-9 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shrink-0" aria-label="모든 답안지 삭제">
                                 <svg class="w-4 h-4"><use href="#i-trash"/></svg>
                             </button>
-                            <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 py-2 bg-brand-500 hover:bg-brand-400 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-1.5 border border-white/20">
+                            <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 h-9 bg-brand-500 hover:bg-brand-400 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-1.5 border border-white/20">
                                 <svg class="w-3.5 h-3.5 text-white/80"><use href="#i-upload"/></svg> <span>PDF 답안지 불러오기</span>
                             </button>
                         </div>
