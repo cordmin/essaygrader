@@ -528,9 +528,9 @@
                             <svg class="w-3.5 h-3.5"><use href="#i-trash"/></svg>
                         </button>
                         <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 h-7 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
-                            <svg class="w-3.5 h-3.5 text-white/90"><use href="#i-upload"/></svg> <span>학생답안(PDF) 불러오기</span>
+                            <svg class="w-3.5 h-3.5 text-white/90"><use href="#i-upload"/></svg> <span>학생답안 불러오기</span>
                         </button>
-                        <input type="file" id="pdf-upload" class="hidden" accept=".pdf" onchange="processPDF(this)">
+                        <input type="file" id="pdf-upload" class="hidden" accept=".pdf,application/pdf" onchange="processPDF(this)">
                     </div>
                     <div id="student-list" class="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
                         <div class="h-full flex flex-col items-center justify-center text-center p-4 text-stone select-none">
@@ -1772,12 +1772,18 @@
             if (files.length > 0 && files[0].name.toLowerCase().endsWith('.pdf')) { 
                 processPDF({ files: files, isDrop: true }); 
             } else { 
-                toast("PDF 파일만 업로드 가능합니다."); 
+                toast("PDF 파일만 불러올 수 있습니다."); 
             }
         }
 
         async function processPDF(input) {
             if (!input.files || !input.files[0]) return; 
+            const file = input.files[0];
+            if (!file.name.toLowerCase().endsWith('.pdf')) {
+                toast("PDF 파일만 불러올 수 있습니다.");
+                if (input.value) input.value = '';
+                return;
+            } 
             document.getElementById('student-list').innerHTML = `<div class="p-4 text-center text-brand-600 font-bold animate-pulse text-[13px]">이미지 추출 중입니다...</div>`;
             
             let cConfigs = Array.from(document.querySelectorAll('.class-row')).map(row => ({ 

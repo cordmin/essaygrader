@@ -262,6 +262,9 @@ def upload_pdf():
         return jsonify({"error": "업로드된 파일이 없습니다."}), 400
 
     file = request.files['file']
+    if not file.filename.lower().endswith('.pdf'):
+        return jsonify({"error": "PDF 파일만 업로드할 수 있습니다."}), 400
+
     try:
         students = pdf_service.process_pdf(file)
         # 이전 임시 캐시 이미지 정리
