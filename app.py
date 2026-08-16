@@ -55,6 +55,39 @@ def index():
     return render_template('index.html')
 
 
+@app.route('/ref_guide')
+def ref_guide():
+    return render_template('ref_guide.html')
+
+
+ref_window = None
+
+@app.route('/api/open_ref_window', methods=['POST', 'GET'])
+def api_open_ref_window():
+    global ref_window
+    try:
+        if ref_window:
+            try:
+                ref_window.show()
+                ref_window.restore()
+                return jsonify({"status": "focused"})
+            except Exception:
+                ref_window = None
+
+        ref_window = webview.create_window(
+            title="과목별 채점 기준 참고 가이드 - KYUNGMIN AI",
+            url="http://127.0.0.1:5000/ref_guide",
+            width=620,
+            height=680,
+            min_size=(450, 400),
+            resizable=True
+        )
+        return jsonify({"status": "opened"})
+    except Exception as e:
+        logger.error(f"참고 기준 윈도우 생성 실패: {e}")
+        return jsonify({"status": "error", "message": str(e)})
+
+
 # ── [라우터] 자동 임시 저장 ──────────────────────────────────────────
 @app.route('/api/autosave', methods=['POST'])
 def autosave():
@@ -220,6 +253,27 @@ if __name__ == '__main__':
                     window._is_maximized = True
             except Exception:
                 pass
+
+        def open_ref_window(self):
+            global ref_window
+            try:
+                if ref_window:
+                    try:
+                        ref_window.show()
+                        ref_window.restore()
+                        return
+                    except Exception:
+                        ref_window = None
+                ref_window = webview.create_window(
+                    title="과목별 채점 기준 참고 가이드 - KYUNGMIN AI",
+                    url="http://127.0.0.1:5000/ref_guide",
+                    width=620,
+                    height=680,
+                    min_size=(450, 400),
+                    resizable=True
+                )
+            except Exception as e:
+                logger.error(f"참고 기준 윈도우 생성 실패: {e}")
 
     api = Api()
     allow_exit = False
