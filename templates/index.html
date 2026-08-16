@@ -384,13 +384,13 @@
     </div>
 
     <!-- ── 전체 레이아웃 (좌측 2단 사이드바 + 우측 메인 콘텐츠) ───────── -->
-    <div class="flex-grow overflow-hidden p-[13px] flex space-x-[13px] bg-chrome">
+    <div class="flex-1 min-h-0 overflow-hidden p-[13px] flex gap-[13px] bg-chrome">
 
         <!-- ── 좌측 2단 독립 사이드바 ─────────────────────────────────── -->
-        <div class="w-[165px] flex-shrink-0 flex flex-col gap-[13px]">
+        <div class="w-[172px] h-full flex-shrink-0 flex flex-col gap-[13px] overflow-hidden">
 
             <!-- [상단 사이드바 카드] 메인 실행 버튼들 -->
-            <div class="bg-surface-0 rounded-2xl border border-line p-2.5 flex flex-col gap-2 z-20">
+            <div class="bg-surface-0 rounded-2xl border border-line p-2.5 flex flex-col gap-2 shrink-0 z-20">
                 <!-- 전체 채점 시작 -->
                 <button onclick="openBatchGradeModal()"
                         class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-[13.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 border border-brand-500 shadow-sm">
@@ -415,32 +415,32 @@
 
             <!-- [하단 사이드바 카드] 탭 메뉴 리스트 & 푸터 -->
             <div class="bg-surface-0 flex-1 min-h-0 rounded-2xl border border-line flex flex-col overflow-hidden">
-                <nav id="sidebar-nav" class="flex-grow p-2 space-y-1 overflow-y-auto">
-                    <div tabindex="-1" class="menu-item active flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(1)">
+                <nav id="sidebar-nav" class="flex-1 min-h-0 p-2 space-y-1 overflow-y-auto">
+                    <div tabindex="-1" class="menu-item active flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(1)">
                         <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-edit-3"/></svg>
                         <span class="truncate">채점 기준 설정</span>
                     </div>
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(2)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-crop"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(2)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-crop"/></svg>
                         <span class="truncate">답안지 영역 설정</span>
                     </div>
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(3)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-clipboard-check"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(3)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-clipboard-check"/></svg>
                         <span class="truncate">서술형 채점 결과</span>
                     </div>
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(4)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-chart"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(4)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-chart"/></svg>
                         <span class="truncate">서술형 채점 통계</span>
                     </div>
                     
                     <div class="border-t border-line my-1.5 mx-1"></div>
                     
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(5)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-settings"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(5)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-settings"/></svg>
                         <span class="truncate">AI 및 API 설정</span>
                     </div>
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(6)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-info"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(6)">
+                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-info"/></svg>
                         <span class="truncate">활용 가이드</span>
                     </div>
                 </nav>
