@@ -484,55 +484,58 @@
                     <div id="q-list" class="flex-1 overflow-y-auto p-2.5 flex flex-col gap-1.5"></div>
                 </div>
 
-                <!-- 3. 문항 세부 설정 카드 -->
-                <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
-                    <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
-                        <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-stone"><use href="#i-edit-3"/></svg>
-                            <span id="q-title">문항 세부 설정</span>
-                        </h3>
-                    </div>
-                    <div class="flex-1 overflow-y-auto p-5 flex flex-col">
-                        <div id="q-form" class="hidden flex flex-col gap-4 max-w-3xl">
-                            <div class="flex items-center gap-3">
-                                <label class="font-bold text-[13px] text-text-main">1. 배점 입력</label>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" id="inp-score" oninput="saveData()" class="fld w-16 p-1.5 text-center font-bold text-[14px]">
-                                    <span class="font-bold text-[13px] text-stone">점</span>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-[13px] text-text-main mb-1.5">2. 모범 답안</label>
-                                <textarea id="inp-model" rows="5" oninput="saveData()" placeholder="모범 답안을 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-[13px] text-text-main mb-1.5">3. 채점 기준 및 인정답안 (AI 프롬프트 지침)</label>
-                                <textarea id="inp-rule" rows="6" oninput="saveData()" placeholder="채점 기준을 구체적으로 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
-                            </div>
-
-                            <div class="pt-2">
-                                <div class="flex items-center justify-between mb-2">
-                                    <label class="font-bold text-[13px] text-text-main">4. 키워드 채점 (가감점 설정)</label>
-                                    <button onclick="addKeyword()" class="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer">+ 키워드 추가</button>
-                                </div>
-                                <div id="kw-area" class="flex flex-col gap-2"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 문항 세부 설정 카드 하단 버튼 바 -->
-                    <div class="p-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                <!-- 3. 문항 세부 설정 컬럼 (상단: 독립 액션 버튼 + 하단: 세부 설정 카드) -->
+                <div class="flex-1 min-w-0 flex flex-col gap-3 h-full">
+                    <!-- 상단 독립 버튼 그룹 -->
+                    <div class="flex justify-end gap-2 shrink-0">
                         <button onclick="document.getElementById('load-settings').click()"
-                                class="py-2 px-4 bg-surface-0 hover:bg-surface-100 text-text-main border border-line font-bold rounded-lg text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                                class="py-2 px-4 bg-surface-0 hover:bg-surface-50 text-text-main border border-line font-bold rounded-xl text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
                             <svg class="w-4 h-4 text-stone"><use href="#i-folder-open"/></svg>
                             <span>채점기준 열기</span>
                         </button>
                         <button onclick="saveSettings()"
-                                class="py-2 px-4 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                                class="py-2 px-4 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
                             <svg class="w-4 h-4 text-white"><use href="#i-save"/></svg>
                             <span>채점기준 저장</span>
                         </button>
                         <input type="file" id="load-settings" class="hidden" accept=".json" onchange="loadSettings(this)">
+                    </div>
+
+                    <!-- 문항 세부 설정 카드 -->
+                    <div class="flex-1 min-h-0 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                        <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
+                            <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-stone"><use href="#i-edit-3"/></svg>
+                                <span id="q-title">문항 세부 설정</span>
+                            </h3>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-5 flex flex-col">
+                            <div id="q-form" class="hidden flex flex-col gap-4 max-w-3xl">
+                                <div class="flex items-center gap-3">
+                                    <label class="font-bold text-[13px] text-text-main">1. 배점 입력</label>
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" id="inp-score" oninput="saveData()" class="fld w-16 p-1.5 text-center font-bold text-[14px]">
+                                        <span class="font-bold text-[13px] text-stone">점</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-[13px] text-text-main mb-1.5">2. 모범 답안</label>
+                                    <textarea id="inp-model" rows="5" oninput="saveData()" placeholder="모범 답안을 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-[13px] text-text-main mb-1.5">3. 채점 기준 및 인정답안 (AI 프롬프트 지침)</label>
+                                    <textarea id="inp-rule" rows="6" oninput="saveData()" placeholder="채점 기준을 구체적으로 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
+                                </div>
+
+                                <div class="pt-2">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="font-bold text-[13px] text-text-main">4. 키워드 채점 (가감점 설정)</label>
+                                        <button onclick="addKeyword()" class="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer">+ 키워드 추가</button>
+                                    </div>
+                                    <div id="kw-area" class="flex flex-col gap-2"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
