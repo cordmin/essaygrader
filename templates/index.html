@@ -570,7 +570,12 @@
                 <div class="flex-1 bg-surface-0 rounded-2xl border border-line p-4 flex flex-col overflow-hidden">
                     <div class="flex items-center gap-3 bg-surface-50 p-2.5 rounded-lg border border-line mb-3">
                         <span class="font-bold text-[13px] text-text-main pl-1">문항:</span>
-                        <select id="sel-q" onchange="changeQSelection()" class="fld px-3 py-1 text-[13px] font-bold cursor-pointer"></select>
+                        <div class="flex items-center gap-1 bg-surface-0 px-2 py-0.5 rounded-lg border border-line text-[12.5px] font-bold text-text-main shadow-sm select-none">
+                            <button type="button" onclick="prevCropQuestion()" title="이전 문항" class="hover:text-brand-600 px-1 cursor-pointer transition-colors">◀</button>
+                            <span id="crop-q-pager-indicator" class="text-stone font-bold text-[12.5px] px-1 min-w-[58px] text-center">1번 문항</span>
+                            <button type="button" onclick="nextCropQuestion()" title="다음 문항" class="hover:text-brand-600 px-1 cursor-pointer transition-colors">▶</button>
+                        </div>
+                        <input type="hidden" id="sel-q" value="0">
                         <div class="w-px h-5 bg-line mx-1"></div>
                         <span class="text-[12px] font-semibold text-stone">🖱️ 좌클릭: 영역 지정 / 우클릭: 화면 이동</span>
                         <button onclick="saveCrop()" class="px-4 py-1.5 bg-[#F04A4A] hover:brightness-110 text-white rounded-lg font-bold text-[12.5px] shadow-sm transition-all ml-auto cursor-pointer flex items-center gap-1">
@@ -1164,6 +1169,15 @@
                 }
             });
             
+            if (idx === 2) {
+                if (curQ !== null && curQ >= 0 && curQ < qData.length) {
+                    curCropQIdx = curQ;
+                }
+                updateCropQPager();
+                if (cropper && qData[curCropQIdx] && qData[curCropQIdx].cropData) {
+                    cropper.setData(qData[curCropQIdx].cropData);
+                }
+            }
             if (idx === 3) renderResultLists();
             if (idx === 4) renderStatsDashboard(); 
         }
@@ -1375,7 +1389,7 @@
                     <button onclick="deleteQ(event, ${i})" class="${curQ === i ? 'text-white/80 hover:text-white' : 'text-[#F04A4A]'} font-bold px-1.5 rounded cursor-pointer">✖</button>
                 </div>
             `).join('');
-            document.getElementById('sel-q').innerHTML = qData.map((q, i) => `<option value="${i}">${q.title}</option>`).join('');
+            updateCropQPager();
             
             const pager = document.getElementById('q-pager-indicator');
             if (pager) {
@@ -1890,9 +1904,58 @@
             }; 
         }
 
+        let curCropQIdx = 0;
+
+        function updateCropQPager() {
+            const indicator = document.getElementById('crop-q-pager-indicator');
+            const selQ = document.getElementById('sel-q');
+            if (qData.length === 0) {
+                if (indicator) indicator.innerText = '문항 없음';
+                if (selQ) selQ.value = '0';
+                return;
+            }
+            if (curCropQIdx >= qData.length) curCropQIdx = qData.length - 1;
+            if (curCropQIdx < 0) curCropQIdx = 0;
+            if (indicator) indicator.innerText = `${curCropQIdx + 1}번 문항`;
+            if (selQ) selQ.value = String(curCropQIdx);
+        }
+
+        function prevCropQuestion() {
+            if (qData.length === 0) return;
+            if (cropper && qData[curCropQIdx]) {
+                qData[curCropQIdx].cropData = cropper.getData();
+            }
+            curCropQIdx = (curCropQIdx - 1 + qData.length) % qData.length;
+            setCropQuestion(curCropQIdx);
+        }
+
+        function nextCropQuestion() {
+            if (qData.length === 0) return;
+            if (cropper && qData[curCropQIdx]) {
+                qData[curCropQIdx].cropData = cropper.getData();
+            }
+            curCropQIdx = (curCropQIdx + 1) % qData.length;
+            setCropQuestion(curCropQIdx);
+        }
+
+        function setCropQuestion(idx) {
+            if (qData.length === 0) return;
+            curCropQIdx = Math.max(0, Math.min(idx, qData.length - 1));
+            updateCropQPager();
+            if (cropper) {
+                const q = qData[curCropQIdx];
+                if (q && q.cropData) {
+                    cropper.setData(q.cropData);
+                } else {
+                    cropper.clear();
+                }
+            }
+        }
+
         function changeQSelection() { 
-            if(!cropper) return; 
-            const q = qData[document.getElementById('sel-q').value]; 
+            if (!cropper) return; 
+            updateCropQPager();
+            const q = qData[curCropQIdx]; 
             if (q && q.cropData) {
                 cropper.setData(q.cropData); 
             }
@@ -1900,14 +1963,16 @@
 
         function saveCrop() { 
             if (!cropper) return; 
-            qData[document.getElementById('sel-q').value].cropData = cropper.getData(); 
+            if (!qData[curCropQIdx]) return;
+            qData[curCropQIdx].cropData = cropper.getData(); 
             triggerBackendAutosave();
-            toast(`✔️ 답안 영역 지정 완료!`); 
+            toast(`✔️ ${curCropQIdx + 1}번 문항 답안 영역 지정 완료!`); 
         }
 
         async function testGrade() {
-            if(!cropper) return toast("먼저 학생 답안지를 불러와주세요.");
-            const q = qData[document.getElementById('sel-q').value];
+            if (!cropper) return toast("먼저 학생 답안지를 불러와주세요.");
+            const q = qData[curCropQIdx];
+            if (!q) return toast("선택된 문항이 없습니다.");
             document.getElementById('test-result').classList.remove('hidden'); 
             document.getElementById('test-score').innerText = "AI 분석 중... ⏳";
             document.getElementById('test-reason').innerText = ""; 
