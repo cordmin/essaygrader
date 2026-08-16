@@ -506,22 +506,16 @@
                                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-blue-500/10 text-blue-600 border border-blue-500/20">부분점수</span>
                                     <span class="text-[12px] text-text-main font-medium select-text truncate" title="이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.">이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.</span>
                                 </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="copyGuideText('이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.')" class="px-2 py-1 bg-surface-0 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">복사</button>
-                                    <button type="button" onclick="insertGuideToRule('이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.')" class="px-2 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">+ 추가</button>
-                                </div>
+                                <button type="button" onclick="insertGuideToRule('이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.')" class="px-2.5 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer shadow-xs shrink-0">+ 추가</button>
                             </div>
 
                             <!-- 템플릿 2: 필수조건 명시 -->
                             <div class="flex items-center justify-between gap-2 p-2 bg-surface-50 hover:bg-surface-100/70 border border-line rounded-xl transition-all">
                                 <div class="flex items-center gap-2 min-w-0 flex-1">
                                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">필수조건</span>
-                                    <span class="text-[12px] text-text-main font-medium select-text truncate" title="(조건 A)와 (조건 B)를 모두 서술해야 만점, 조건 둘 중 하나라도 누락되거나 틀리면 무조건 0점 처리.">(조건 A)와 (조건 B)를 모두 서술해야 만점, 조건 둘 중 하나라도 누락되면 0점 처리.</span>
+                                    <span class="text-[12px] text-text-main font-medium select-text truncate" title="(조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락되거나 틀리면 무조건 0점 처리.">(조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락되면 0점 처리.</span>
                                 </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="copyGuideText('(조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락되거나 틀리면 무조건 0점 처리.')" class="px-2 py-1 bg-surface-0 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">복사</button>
-                                    <button type="button" onclick="insertGuideToRule('(조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락되거나 틀리면 무조건 0점 처리.')" class="px-2 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">+ 추가</button>
-                                </div>
+                                <button type="button" onclick="insertGuideToRule('(조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락되거나 틀리면 무조건 0점 처리.')" class="px-2.5 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer shadow-xs shrink-0">+ 추가</button>
                             </div>
 
                             <!-- 템플릿 3: 유사답안 인정 -->
@@ -530,10 +524,7 @@
                                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">유사답안</span>
                                     <span class="text-[12px] text-text-main font-medium select-text truncate" title="'기압 감소', '주변 압력 하강' 등 동의어 및 유사 표현도 모두 정답 인정.">'기압 감소', '주변 압력 하강' 등 동의어 및 유사 표현도 모두 정답 인정.</span>
                                 </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="copyGuideText('\'기압 감소\', \'주변 압력 하강\' 등 동의어 및 유사 표현도 모두 정답 인정.')" class="px-2 py-1 bg-surface-0 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">복사</button>
-                                    <button type="button" onclick="insertGuideToRule('\'기압 감소\', \'주변 압력 하강\' 등 동의어 및 유사 표현도 모두 정답 인정.')" class="px-2 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">+ 추가</button>
-                                </div>
+                                <button type="button" onclick="insertGuideToRule('\'기압 감소\', \'주변 압력 하강\' 등 동의어 및 유사 표현도 모두 정답 인정.')" class="px-2.5 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer shadow-xs shrink-0">+ 추가</button>
                             </div>
 
                             <!-- 템플릿 4: 감점방지 지침 -->
@@ -542,10 +533,7 @@
                                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-amber-500/10 text-amber-600 border border-amber-500/20">감점방지</span>
                                     <span class="text-[12px] text-text-main font-medium select-text truncate" title="맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념만 충족하면 만점 부여.">맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념 충족 시 만점 부여.</span>
                                 </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="copyGuideText('맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념만 충족하면 만점 부여.')" class="px-2 py-1 bg-surface-0 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">복사</button>
-                                    <button type="button" onclick="insertGuideToRule('맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념만 충족하면 만점 부여.')" class="px-2 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">+ 추가</button>
-                                </div>
+                                <button type="button" onclick="insertGuideToRule('맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념만 충족하면 만점 부여.')" class="px-2.5 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer shadow-xs shrink-0">+ 추가</button>
                             </div>
 
                             <!-- 템플릿 5: 단위 감점 -->
@@ -554,10 +542,7 @@
                                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-rose-500/10 text-rose-600 border border-rose-500/20">단위감점</span>
                                     <span class="text-[12px] text-text-main font-medium select-text truncate" title="단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.">단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.</span>
                                 </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="copyGuideText('단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.')" class="px-2 py-1 bg-surface-0 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">복사</button>
-                                    <button type="button" onclick="insertGuideToRule('단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.')" class="px-2 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-xs">+ 추가</button>
-                                </div>
+                                <button type="button" onclick="insertGuideToRule('단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.')" class="px-2.5 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer shadow-xs shrink-0">+ 추가</button>
                             </div>
 
                         </div>
