@@ -204,6 +204,11 @@
             visibility: visible;
         }
 
+        /* ── 숫자 입력창 상하 조절 버튼 숨김 (.no-spin) ── */
+        .no-spin::-webkit-inner-spin-button,
+        .no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .no-spin { -moz-appearance: textfield; appearance: textfield; }
+
         /* ── 커스텀 체크박스 (.chk-custom) ── */
         .chk-custom {
             appearance: none; -webkit-appearance: none;
@@ -390,28 +395,28 @@
 
         <!-- ── 좌측 사이드바 ─────────────────────────────────── -->
         <div class="w-[172px] h-full flex-shrink-0 flex flex-col overflow-hidden bg-surface-0 rounded-2xl border border-line">
-            <nav id="sidebar-nav" class="flex-1 min-h-0 p-2 space-y-1 overflow-y-auto">
-                    <div tabindex="-1" class="menu-item active flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(1)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-edit-3"/></svg>
+            <nav id="sidebar-nav" class="flex-1 min-h-0 p-2 pt-[48px] space-y-[9px] overflow-y-auto">
+                    <div tabindex="-1" class="menu-item active flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(1)">
+                        <svg class="menu-icon w-[15px] h-[15px] flex-shrink-0"><use href="#i-edit-3"/></svg>
                         <span class="truncate">채점 기준 설정</span>
                     </div>
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(2)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-crop"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(2)">
+                        <svg class="menu-icon w-[15px] h-[15px] flex-shrink-0 text-stone"><use href="#i-crop"/></svg>
                         <span class="truncate">답안지 영역 설정</span>
                     </div>
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(3)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-clipboard-check"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(3)">
+                        <svg class="menu-icon w-[15px] h-[15px] flex-shrink-0 text-stone"><use href="#i-clipboard-check"/></svg>
                         <span class="truncate">서술형 채점 결과</span>
                     </div>
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(4)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-chart"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(4)">
+                        <svg class="menu-icon w-[15px] h-[15px] flex-shrink-0 text-stone"><use href="#i-chart"/></svg>
                         <span class="truncate">서술형 채점 통계</span>
                     </div>
                     
                     <div class="border-t border-line my-1.5 mx-1"></div>
                     
-                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(5)">
-                        <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0 text-stone"><use href="#i-settings"/></svg>
+                    <div tabindex="-1" class="menu-item flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[14px]" onclick="switchTab(5)">
+                        <svg class="menu-icon w-[15px] h-[15px] flex-shrink-0 text-stone"><use href="#i-settings"/></svg>
                         <span class="truncate">API 설정 및 가이드</span>
                     </div>
                 </nav>
@@ -525,18 +530,18 @@
                 <!-- 학생 답안지 목록 카드 -->
                 <div class="w-72 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden shrink-0">
                     <!-- 헤더 -->
-                    <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center justify-center flex-shrink-0">
+                    <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center flex-shrink-0">
                         <h3 class="font-bold text-[13px] text-white flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-white/80"><use href="#i-user"/></svg> 학생 답안 목록
                         </h3>
                     </div>
                     <!-- 액션 버튼 바 -->
                     <div class="p-2.5 bg-surface-50 border-b border-line flex items-center gap-2 shrink-0">
-                        <button onclick="deleteAllStudents()" title="모든 답안지 삭제" class="w-9 h-9 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shrink-0 shadow-sm" aria-label="모든 답안지 삭제">
-                            <svg class="w-4 h-4"><use href="#i-trash"/></svg>
-                        </button>
                         <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 h-9 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
                             <svg class="w-4 h-4 text-white/90"><use href="#i-upload"/></svg> <span>학생답안 불러오기</span>
+                        </button>
+                        <button onclick="deleteAllStudents()" title="모든 답안지 삭제" class="w-9 h-9 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center shrink-0 shadow-sm" aria-label="모든 답안지 삭제">
+                            <svg class="w-4 h-4"><use href="#i-trash"/></svg>
                         </button>
                         <input type="file" id="pdf-upload" class="hidden" accept=".pdf,application/pdf" onchange="processPDF(this)">
                     </div>
@@ -581,19 +586,23 @@
                     </div>
                 </div>
 
-                <!-- 영역별 AI 테스트 채점 카드 -->
+                <!-- 문항별 AI 테스트 채점 카드 -->
                 <div class="w-80 bg-surface-0 rounded-2xl border border-line flex flex-col shrink-0 overflow-hidden">
-                    <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center justify-center flex-shrink-0">
-                        <h3 class="font-bold text-[13px] text-white">영역별 테스트 채점</h3>
+                    <div class="h-[44px] px-4 bg-[#1E293B] text-white border-b border-line flex items-center flex-shrink-0">
+                        <h3 class="font-bold text-[13px] text-white">문항별 테스트 채점</h3>
                     </div>
                     <div class="p-4 flex-1 flex flex-col overflow-hidden">
+                        <select id="test-q-select" onchange="selectCropQFromPopover(parseInt(this.value))"
+                                class="fld w-full py-2 mb-2 text-[12.5px] font-bold text-text-main cursor-pointer"></select>
                         <button onclick="testGrade()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[13px] transition-all mb-4 cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
-                            <svg class="w-4 h-4"><use href="#i-zap"/></svg> 테스트 채점 START
+                            <svg class="w-4 h-4"><use href="#i-zap"/></svg> 테스트 채점시작
                         </button>
-                        <div id="test-result" class="hidden flex-1 bg-surface-50 p-4 rounded-lg border border-line overflow-y-auto flex flex-col">
-                            <span class="text-[11px] font-bold text-stone uppercase tracking-wider mb-1">AI 채점 결과</span>
-                            <div id="test-score" class="text-3xl font-black text-brand-600 mb-3 border-b border-line pb-2"></div>
-                            <div id="test-reason" class="text-[12.5px] text-text-main leading-relaxed"></div>
+                        <div id="test-result" class="flex-1 bg-surface-50 p-4 rounded-lg border border-line overflow-y-auto flex flex-col">
+                            <div id="test-result-inner" class="hidden flex-col">
+                                <span class="text-[13px] font-bold text-text-main mb-1">AI 채점 결과</span>
+                                <div id="test-score" class="text-3xl font-black text-brand-600 mb-3 border-b border-line pb-2"></div>
+                                <div id="test-reason" class="text-[12.5px] text-text-main leading-relaxed"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1894,12 +1903,12 @@
             listEl.innerHTML = stuList.map((f, i) => {
                 const isSelected = (currentLoadedStudentFn === f.filename);
                 return `
-                    <div class="flex justify-between items-center px-3 py-2 rounded-lg border border-line cursor-pointer transition-colors ${isSelected ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="loadStudent('${f.filename}')">
-                        <span class="flex items-center text-[12.5px] ${isSelected ? 'text-white' : 'text-text-main'}">
-                            ${f.class} 
-                            <input type="number" value="${f.num}" onchange="updateStudentNum(${i}, this.value)" onclick="event.stopPropagation()" class="fld w-12 text-center ml-2 mr-1 font-bold py-0.5 text-[12px] ${isSelected ? 'bg-white text-brand-600' : 'text-brand-600'}">번
+                    <div class="relative flex items-center px-3 py-2 rounded-lg border border-line cursor-pointer transition-colors ${isSelected ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="loadStudent('${f.filename}')">
+                        <span class="w-full flex items-center justify-center text-[12.5px] ${isSelected ? 'text-white' : 'text-text-main'}">
+                            ${f.class}
+                            <input type="number" value="${f.num}" onchange="updateStudentNum(${i}, this.value)" onclick="event.stopPropagation()" class="fld no-spin w-12 text-center ml-7 mr-1 font-bold py-0.5 text-[12px] ${isSelected ? 'bg-white text-brand-600' : 'text-brand-600'}">번
                         </span>
-                        <button onclick="openDeleteModal(event, ${i})" class="${isSelected ? 'text-white/80 hover:text-white hover:bg-white/20' : 'text-[#F04A4A] hover:bg-[#F04A4A]/10'} rounded font-bold px-1.5 py-0.5 cursor-pointer transition-colors">✖</button>
+                        <button onclick="openDeleteModal(event, ${i})" class="absolute right-3 ${isSelected ? 'text-white/80 hover:text-white hover:bg-white/20' : 'text-[#F04A4A] hover:bg-[#F04A4A]/10'} rounded font-bold px-1.5 py-0.5 cursor-pointer transition-colors">✖</button>
                     </div>
                 `;
             }).join('');
@@ -2066,15 +2075,23 @@
         function updateCropQPager() {
             const indicator = document.getElementById('crop-q-pager-indicator');
             const selQ = document.getElementById('sel-q');
+            const testSel = document.getElementById('test-q-select');
             if (qData.length === 0) {
                 if (indicator) indicator.innerText = '문항 없음';
                 if (selQ) selQ.value = '0';
+                if (testSel) testSel.innerHTML = `<option value="0">문항 없음</option>`;
                 return;
             }
             if (curCropQIdx >= qData.length) curCropQIdx = qData.length - 1;
             if (curCropQIdx < 0) curCropQIdx = 0;
             if (indicator) indicator.innerText = `${curCropQIdx + 1}번 문항`;
             if (selQ) selQ.value = String(curCropQIdx);
+            if (testSel) {
+                testSel.innerHTML = qData.map((q, i) =>
+                    `<option value="${i}">${q.title || `${i + 1}번 문항`}</option>`
+                ).join('');
+                testSel.value = String(curCropQIdx);
+            }
         }
 
         function closeAllPopovers() {
@@ -2143,7 +2160,7 @@
             if (!cropper) return toast("먼저 학생 답안지를 불러와주세요.");
             const q = qData[curCropQIdx];
             if (!q) return toast("선택된 문항이 없습니다.");
-            document.getElementById('test-result').classList.remove('hidden'); 
+            document.getElementById('test-result-inner').classList.remove('hidden');
             document.getElementById('test-score').innerText = "AI 분석 중... ⏳";
             document.getElementById('test-reason').innerText = ""; 
             
@@ -2155,7 +2172,9 @@
                     const res = await fetch('/api/grade_cropped', { method:'POST', body:fd }); 
                     if(!res.ok) throw new Error("서버 에러");
                     const result = await res.json();
-                    document.getElementById('test-score').innerText = (result.score !== undefined ? result.score : "오류") + " 점"; 
+                    const sc = result.score;
+                    document.getElementById('test-score').innerText =
+                        (sc === undefined ? "오류" : (sc === "보류" ? "채점 보류" : `${sc} 점`));
                     document.getElementById('test-reason').innerText = result.reason || "알 수 없는 오류 발생";
                 } catch(e) { 
                     document.getElementById('test-score').innerText = "오류"; 

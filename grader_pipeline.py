@@ -76,7 +76,7 @@ class DoveGreyGrader:
         if not client:
             return {
                 "score": "보류",
-                "reason": "API 키가 설정되지 않았습니다. [API 설정] 탭에서 키를 등록하세요.",
+                "reason": "API 키가 설정되지 않았습니다.",
                 "ocr_text": "",
                 "wrong": [],
                 "ambiguous": []
