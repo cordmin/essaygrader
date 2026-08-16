@@ -1,219 +1,269 @@
-/* ── 테마 CSS 변수 및 전역 스타일 ─────────────────────────────────── */
-:root {
-    --brand-50:  239 246 255;
-    --brand-100: 219 234 254;
-    --brand-200: 191 219 254;
-    --brand-500:  59 130 246;
-    --brand-600:  37  99 235;
-    --brand-700:  29  78 216;
+/* ── 지정 색상 테마 (#1E293B / #313F52 / #F04A4A / #4A5565) ─────────────
+           - #1E293B: 타이틀바, 메인 버튼, 메인 텍스트, 활성 탭
+           - #313F52: 메디움 슬레이트, 버튼 호버, 캡슐 타이틀
+           - #F04A4A: 포인트 코랄 레드 (초기화, 삭제, 경고)
+           - #4A5565: 보조 텍스트, 서브 헤더, 보더 라인 포인트 */
+        :root {
+            /* Brand: #1E293B & #313F52 기반 슬레이트 팔레트 */
+            --brand-50:  240 244 248;  /* #F0F4F8 */
+            --brand-100: 224 232 240;  /* #E0E8F0 */
+            --brand-200: 186 202 220;
+            --brand-300: 140 164 194;
+            --brand-400:  90 120 156;
+            --brand-500:  49  63  82;  /* #313F52 — 서브/미디움 슬레이트 */
+            --brand-600:  30  41  59;  /* #1E293B — 주 메인 버튼/액션 */
+            --brand-700:  49  63  82;  /* #313F52 — 호버 */
+            --brand-800:  20  28  41;
+            --brand-900:  15  21  32;
+            --brand-950:  10  15  23;
 
-    --surface-0:   255 255 255; /* 백색 카드면 */
-    --surface-50:  248 250 252; /* 폼 백그라운드 */
-    --surface-100: 241 245 249; /* 캔버스 바탕 #F1F5F9 */
-    --surface-200: 203 213 225; /* 선명한 보더 라인 */
-    --surface-300: 148 163 184;
+            /* Surfaces: 깨끗한 백색 카드 & 쿨 슬레이트 캔버스 */
+            --surface-0:   255 255 255; /* 백색 카드면 */
+            --surface-50:  248 250 252; /* 폼 백그라운드 */
+            --surface-100: 241 245 249; /* 캔버스 바탕 #F1F5F9 */
+            --surface-200: 203 213 225; /* 선명한 보더 라인 */
+            --surface-300: 148 163 184;
 
-    /* 타이틀바 & 메인 프레임: #1E293B 슬레이트 메인 다크 */
-    --chrome:            30  41  59;   /* #1E293B */
-    --chrome-hover:      49  63  82;   /* #313F52 */
-    --chrome-border:     20  28  41;
-    --chrome-soft:      240 244 248;
-    --chrome-soft-hover:224 232 240;
+            /* 타이틀바: #1E293B 슬레이트 메인 다크 */
+            --chrome:            30  41  59;   /* #1E293B */
+            --chrome-hover:      49  63  82;   /* #313F52 */
+            --chrome-border:     20  28  41;
+            --chrome-soft:      240 244 248;
+            --chrome-soft-hover:224 232 240;
 
-    --head: 241 245 249;        /* 표 머리 */
-    --line: 148 163 184;        /* 헤어라인 진한 슬레이트 (#94A3B8) */
-    --text-main:  30  41  59;   /* #1E293B — 메인 텍스트 */
-    --stone:      74  85 101;   /* #4A5565 — 보조 텍스트 */
-    --pebble:    148 163 184;   /* 플레이스홀더 */
-    --chrome-text: 255 255 255;
-    --brand-text:  255 255 255;
+            --head: 241 245 249;        /* 표 머리 */
+            --line: 148 163 184;        /* 헤어라인 진한 슬레이트 (#94A3B8) */
+            --text-main:  30  41  59;   /* #1E293B — 메인 텍스트 */
+            --stone:      74  85 101;   /* #4A5565 — 보조 텍스트 */
+            --pebble:    148 163 184;   /* 플레이스홀더 */
+            --chrome-text: 255 255 255;
+            --brand-text:  255 255 255;
 
-    /* 포인트 컬러 */
-    --coral: 240  74  74;       /* #F04A4A 포인트 코랄 레드 */
-}
+            /* 마커 (포인트 레드 #F04A4A) */
+            --teal:   13 148 136;
+            --coral: 240  74  74;       /* #F04A4A 포인트 코랄 레드 */
+            --amber: 217 119   6;
+            --orchid:124  58 237;
 
-html {
-    font-size: clamp(12.5px, 0.75vw + 3px, 14.5px);
-}
+            /* 파스텔 워시 */
+            --mint:     204 251 241;
+            --peach:    254 243 199;
+            --lavender: 237 233 254;
+        }
 
-body {
-    margin: 0;
-    font-family: haffer, Inter, "General Sans", Geist, "Pretendard Variable", Pretendard,
-                 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI",
-                 "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    user-select: none;
-    background-color: rgb(var(--chrome));
-}
+        html {
+            font-size: clamp(12.5px, 0.75vw + 3px, 14.5px);
+        }
 
-input, textarea, select, [contenteditable="true"] {
-    user-select: text;
-}
+        body {
+            margin: 0;
+            font-family: haffer, Inter, "General Sans", Geist, "Pretendard Variable", Pretendard,
+                         -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI",
+                         "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            user-select: none;
+            background-color: rgb(var(--chrome));
+        }
 
-/* 타이틀바 스타일 및 드래그 영역 */
-.sky {
-    background-color: #1E293B;
-    background-image: none;
-    border-bottom: 1px solid #475569;
-}
-.pywebview-drag-region {
-    -webkit-app-region: drag;
-}
-.pywebview-drag-region button,
-.pywebview-drag-region a,
-.pywebview-drag-region input {
-    -webkit-app-region: no-drag;
-}
+        input, textarea, select, [contenteditable="true"] { user-select: text; }
 
-/* 스크롤바 미니멀 커스텀 */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-::-webkit-scrollbar-track {
-    background: transparent;
-}
-::-webkit-scrollbar-thumb {
-    background: #CBD5E1;
-    border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-    background: #94A3B8;
-}
+        /* 타이틀바 스타일 및 드래그 영역 */
+        .sky { background-color: #1E293B; background-image: none; border-bottom: 1px solid #475569; }
+        .pywebview-drag-region { -webkit-app-region: drag; }
+        .pywebview-drag-region button, .pywebview-drag-region a, .pywebview-drag-region input { -webkit-app-region: no-drag; }
 
-/* 정밀 폼 입력 필드 (.fld) */
-.fld {
-    background-color: rgb(var(--surface-50));
-    color: rgb(var(--text-main));
-    border: 1px solid rgb(var(--line));
-    border-radius: 8px;
-    outline: none;
-    transition: all 0.15s ease;
-    font-family: inherit;
-    font-size: 13px;
-}
-.fld:focus {
-    border-color: rgb(var(--brand-600));
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-    background-color: rgb(var(--surface-0));
-}
+        /* 그림자 완전 배제 & 플랫 정밀 카드 */
+        *, *::before, *::after {
+            box-shadow: none !important;
+        }
 
-/* 학급/인원 및 배점 입력폼 순백색 배경 강제 */
-#class-area .fld,
-#inp-score {
-    background-color: #FFFFFF !important;
-}
+        /* ── 단일선 표 (Single Border) 규칙 ─────────────────── */
+        table {
+            border-collapse: collapse !important;
+            width: 100%;
+            border: none !important;
+        }
+        th, td {
+            border: 1px solid rgb(var(--line)) !important;
+            padding: 0.4rem 0.5rem;
+        }
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background-color: #F1F5F9 !important;
+            color: rgb(var(--text-main));
+            border: 1px solid rgb(var(--line)) !important;
+            font-weight: 700;
+        }
 
-/* 사이드바 메뉴 활성화 스타일 */
-.menu-item.active {
-    background-color: #1E293B !important;
-    color: #FFFFFF !important;
-    font-weight: 700;
-}
-.menu-item.active svg {
-    color: #FFFFFF !important;
-}
+        /* ── 선명한 입력 요소 (.fld) ────────────────────────── */
+        .fld {
+            border: 1px solid #CBD5E1 !important;
+            border-radius: 8px !important;
+            background-color: #F8FAFC !important;
+            color: rgb(var(--text-main)) !important;
+            outline: none !important;
+            transition: border-color .15s, box-shadow .15s, background-color .15s !important;
+        }
+        .fld:hover {
+            border-color: #94A3B8 !important;
+            background-color: #FFFFFF !important;
+        }
+        .fld::placeholder { color: rgb(var(--pebble)) !important; }
+        .fld:focus {
+            border-color: rgb(var(--brand-600)) !important;
+            background-color: #FFFFFF !important;
+            box-shadow: 0 0 0 2px rgba(30, 41, 59, 0.2) !important;
+        }
+        .fld:disabled { background-color: rgb(var(--surface-100)) !important; color: rgb(var(--pebble)) !important; border-color: #E2E8F0 !important; }
 
-/* 뷰 토글 버튼 스타일 */
-.view-toggle-btn {
-    background-color: transparent;
-    color: rgb(var(--stone));
-    font-weight: 600;
-    transition: all 0.15s ease;
-}
-.view-toggle-btn.active {
-    background-color: #FFFFFF;
-    color: rgb(var(--brand-600));
-    font-weight: 700;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
+        /* 학급 및 인원 배정(반, 명) 및 배점 입력폼 배경색 흰색 지정 */
+        #class-area .fld, #inp-score {
+            background-color: #FFFFFF !important;
+        }
 
-/* 키워드 오답/애매 마크업 하이라이트 */
-.markup-wrong {
-    color: #F04A4A;
-    background-color: #FEE2E2;
-    padding: 1px 4px;
-    border-radius: 3px;
-    font-weight: 700;
-    text-decoration: line-through;
-}
-.markup-ambiguous {
-    color: #D97706;
-    background-color: #FEF3C7;
-    padding: 1px 4px;
-    border-radius: 3px;
-    font-weight: 700;
-}
+        /* ── 툴팁 스타일 ── */
+        .btn-tooltip-wrapper {
+            position: relative;
+        }
+        .btn-tooltip-wrapper .tooltip-bubble {
+            position: absolute;
+            bottom: calc(100% + 6px);
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+            z-index: 9999;
+            white-space: nowrap;
+        }
+        .btn-tooltip-wrapper:hover .tooltip-bubble {
+            opacity: 1;
+            visibility: visible;
+        }
 
-/* 답안지 크롭 뷰포트 */
-.img-container {
-    background-color: #0F172A;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-    cursor: default;
-}
-.canvas-wrapper {
-    position: absolute;
-    top: 0;
-    left: 0;
-    transform-origin: 0 0;
-    width: 100%;
-    height: 100%;
-}
-.canvas-wrapper img {
-    display: block;
-    max-width: 100%;
-}
+        /* ── 커스텀 체크박스 (.chk-custom) ── */
+        .chk-custom {
+            appearance: none; -webkit-appearance: none;
+            width: 16px; height: 16px;
+            border: 1.5px solid #94A3B8;
+            border-radius: 4px;
+            background-color: #FFFFFF;
+            cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            position: relative;
+            transition: all 0.15s ease;
+            vertical-align: middle;
+        }
+        .chk-custom:hover { border-color: #475569; }
+        .chk-custom:checked {
+            background-color: #FFFFFF;
+            border-color: #334155;
+        }
+        .chk-custom:checked::after {
+            content: '';
+            display: block;
+            width: 4px; height: 8px;
+            border: solid #0F172A;
+            border-width: 0 1.5px 1.5px 0;
+            transform: rotate(45deg);
+            margin-bottom: 2px;
+        }
 
-/* 커스텀 체크박스 */
-.chk-custom {
-    appearance: none;
-    width: 16px;
-    height: 16px;
-    border: 1.5px solid rgb(var(--line));
-    border-radius: 4px;
-    outline: none;
-    cursor: pointer;
-    position: relative;
-    background-color: #FFFFFF;
-    transition: all 0.15s ease;
-}
-.chk-custom:checked {
-    background-color: rgb(var(--brand-600));
-    border-color: rgb(var(--brand-600));
-}
-.chk-custom:checked::after {
-    content: '';
-    position: absolute;
-    left: 5px;
-    top: 2px;
-    width: 4px;
-    height: 8px;
-    border: solid white;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
+        /* ── 스크롤바 ── */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background-color: rgba(148, 163, 184, 0.5);
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+        ::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, 0.8); }
+        * { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.5) transparent; }
 
-/* 인쇄 레이아웃 제어 */
-@media print {
-    body * {
-        visibility: hidden;
-    }
-    #print-container,
-    #print-container * {
-        visibility: visible;
-    }
-    #print-container {
-        position: fixed;
-        left: 0;
-        top: 0;
-        width: 100vw;
-        height: 100vh;
-        overflow: hidden;
-    }
-    .print-card {
-        page-break-after: always;
-    }
-}
+        /* ── 사이드바 메뉴 아이템 ── */
+        .menu-item {
+            border-radius: 10px;
+            transition: all 0.15s ease;
+            margin-bottom: 3px;
+            border: 1px solid transparent;
+            outline: none !important;
+            user-select: none;
+            color: #4A5565;
+            font-weight: 600;
+        }
+        .menu-item.active {
+            background-color: #1E293B !important;
+            color: #FFFFFF !important;
+            border-color: #1E293B !important;
+        }
+        .menu-item.active .menu-icon {
+            color: #FCD34D !important;
+        }
+        .menu-item:hover:not(.active) {
+            background-color: #F1F5F9;
+            color: #1E293B;
+        }
+
+        /* ── 뷰 토글 버튼 ── */
+        .view-toggle-btn {
+            transition: all 0.15s ease;
+            color: #64748B;
+            font-weight: 700;
+        }
+        .view-toggle-btn.active {
+            background-color: #FFFFFF !important;
+            color: #1E293B !important;
+            font-weight: 800;
+            border: 1px solid #CBD5E1;
+        }
+
+        /* ── 크롭 뷰포트 및 캔버스 ── */
+        .viewport, .cropper-drag-box, .cropper-crop, .cropper-modal, .cropper-view-box, .cropper-face { 
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><line x1='12' y1='0' x2='12' y2='24' stroke='%23ef4444' stroke-width='2'/><line x1='0' y1='12' x2='24' y2='12' stroke='%23ef4444' stroke-width='2'/></svg>") 12 12, crosshair !important; 
+        }
+        .canvas-wrapper { transform-origin: 0 0; width: 100%; height: 100%; }
+        .img-container {
+            position: relative;
+            flex: 1;
+            border: 1px solid #CBD5E1;
+            background: #1E293B;
+            overflow: hidden;
+        }
+        img { 
+            display: block; 
+            max-width: 100%; 
+            max-height: 100%; 
+            -webkit-user-drag: none; 
+            user-select: none;
+        }
+
+        /* ── 형광펜 마크업 ── */
+        .markup-wrong { background-color: #FCA5A5; color: #B91C1C; font-weight: bold; padding: 2px 4px; border-radius: 4px; }
+        .markup-ambiguous { background-color: #FEF08A; color: #A16207; font-weight: bold; padding: 2px 4px; border-radius: 4px; border: 1px dashed #CA8A04; }
+
+        /* ── 애니메이션 ── */
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+        .animate-fade-in { animation: fadeIn 0.15s ease-out forwards; }
+        .zoom-modal { transition: opacity 0.2s ease; }
+
+        /* ── 인쇄 스타일 ── */
+        @media print {
+            @page { margin: 0; } 
+            body * { display: none !important; }
+            #print-container, #print-container * { display: block !important; }
+            #print-container { position: absolute; left: 0; top: 0; width: 100%; background: white; color: black; }
+            .print-card { 
+                page-break-after: always; 
+                margin: 0 !important; 
+                padding: 0 !important; 
+                font-family: 'Pretendard', sans-serif; 
+                background: white !important; 
+                height: 100vh;     
+                overflow: hidden;  
+            }
+        }
