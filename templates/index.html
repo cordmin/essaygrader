@@ -462,33 +462,15 @@
 
             <!-- ── [탭 1] 채점 기준 설정 ────────────────────────────────── -->
             <div id="tab-1" class="content-body flex h-full gap-3 overflow-hidden">
-                <!-- 1. 채점대상 설정 컬럼 (상단: 저장/불러오기 독립 버튼 + 하단: 채점대상 설정 카드) -->
-                <div class="w-72 flex flex-col gap-3 shrink-0">
-                    <!-- 독립 버튼 그룹 (외곽 카드 없이 순수 버튼) -->
-                    <div class="flex gap-2 shrink-0">
-                        <button onclick="saveSettings()"
-                                class="flex-1 py-2.5 px-2 bg-surface-0 hover:bg-surface-50 text-text-main border border-line font-bold rounded-xl text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
-                            <svg class="w-4 h-4 text-stone"><use href="#i-save"/></svg>
-                            <span>설정 저장</span>
-                        </button>
-                        <button onclick="document.getElementById('load-settings').click()"
-                                class="flex-1 py-2.5 px-2 bg-surface-0 hover:bg-surface-50 text-text-main border border-line font-bold rounded-xl text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
-                            <svg class="w-4 h-4 text-stone"><use href="#i-folder-open"/></svg>
-                            <span>설정 불러오기</span>
-                        </button>
-                        <input type="file" id="load-settings" class="hidden" accept=".json" onchange="loadSettings(this)">
+                <!-- 1. 채점대상 설정 카드 -->
+                <div class="w-72 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden shrink-0">
+                    <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
+                        <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-stone"><use href="#i-user"/></svg> 채점대상 설정
+                        </h3>
+                        <button onclick="addClass()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer">+ 반 추가</button>
                     </div>
-
-                    <!-- 채점대상 설정 카드 -->
-                    <div class="flex-1 min-h-0 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
-                        <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
-                            <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-stone"><use href="#i-user"/></svg> 채점대상 설정
-                            </h3>
-                            <button onclick="addClass()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer">+ 반 추가</button>
-                        </div>
-                        <div id="class-area" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
-                    </div>
+                    <div id="class-area" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
                 </div>
                 
                 <!-- 2. 출제 문항 카드 -->
@@ -536,6 +518,21 @@
                                 <div id="kw-area" class="flex flex-col gap-2"></div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- 카드 하단 버튼 영역 -->
+                    <div class="p-3 bg-surface-50 border-t border-line flex justify-end gap-2 flex-shrink-0">
+                        <button onclick="document.getElementById('load-settings').click()"
+                                class="py-2 px-4 bg-surface-0 hover:bg-surface-100 text-text-main border border-line font-bold rounded-lg text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4 text-stone"><use href="#i-folder-open"/></svg>
+                            <span>채점기준 열기</span>
+                        </button>
+                        <button onclick="saveSettings()"
+                                class="py-2 px-4 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4 text-white"><use href="#i-save"/></svg>
+                            <span>채점기준 저장</span>
+                        </button>
+                        <input type="file" id="load-settings" class="hidden" accept=".json" onchange="loadSettings(this)">
                     </div>
                 </div>
             </div>

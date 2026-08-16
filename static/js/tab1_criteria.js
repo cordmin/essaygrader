@@ -187,13 +187,13 @@ async function saveSettings() {
     try {
         if (window.showSaveFilePicker) {
             const handle = await window.showSaveFilePicker({
-                suggestedName: '채점설정.json',
-                types: [{ description: 'JSON 설정 파일', accept: { 'application/json': ['.json'] } }]
+                suggestedName: '채점기준_설정.json',
+                types: [{ description: 'JSON 채점기준 파일', accept: { 'application/json': ['.json'] } }]
             });
             const writable = await handle.createWritable();
             await writable.write(dataStr);
             await writable.close();
-            toast("설정 저장이 완료되었습니다.");
+            toast("채점기준 저장이 완료되었습니다.");
         } else {
             throw new Error('showSaveFilePicker 미지원');
         }
@@ -201,10 +201,10 @@ async function saveSettings() {
         if (err.name !== 'AbortError') {
             const a = document.createElement('a');
             a.href = "data:text/json;charset=utf-8," + encodeURIComponent(dataStr);
-            a.download = "채점설정.json";
+            a.download = "채점기준_설정.json";
             a.click();
             a.remove();
-            toast("설정 저장이 완료되었습니다.");
+            toast("채점기준 저장이 완료되었습니다.");
         }
     }
 }
@@ -253,7 +253,7 @@ function loadSettings(input) {
                 if (AppState.qData.length > 0) selectQ(0);
                 if (typeof updateClassFilters === 'function') updateClassFilters();
                 triggerBackendAutosave();
-                toast("설정 복원이 완료되었습니다.");
+                toast("채점기준 복원이 완료되었습니다.");
             } else {
                 toast("유효하지 않은 설정 파일 형식입니다.");
             }
