@@ -537,9 +537,13 @@
                             </button>
                         </div>
                         <input type="file" id="pdf-upload" class="hidden" accept=".pdf" onchange="processPDF(this)">
-                        <span class="text-[11px] text-white/80 text-center">PDF를 아래에 드래그 & 드롭하셔도 됩니다.</span>
                     </div>
-                    <div id="student-list" class="flex-1 overflow-y-auto p-2 flex flex-col gap-1"></div>
+                    <div id="student-list" class="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
+                        <div class="h-full flex flex-col items-center justify-center text-center p-4 text-stone select-none">
+                            <svg class="w-8 h-8 text-stone/40 mb-2 stroke-[1.5]"><use href="#i-upload"/></svg>
+                            <span class="text-[13px] font-semibold text-stone">PDF 답안지 드래그 & 드롭</span>
+                        </div>
+                    </div>
                 </div>
                 
                 <!-- 답안 영역 크롭 뷰어 카드 -->
@@ -1852,7 +1856,17 @@
         let currentLoadedStudentFn = null;
 
         function renderStuList() {
-            document.getElementById('student-list').innerHTML = stuList.map((f, i) => {
+            const listEl = document.getElementById('student-list');
+            if (stuList.length === 0) {
+                listEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center p-4 text-stone select-none">
+                        <svg class="w-8 h-8 text-stone/40 mb-2 stroke-[1.5]"><use href="#i-upload"/></svg>
+                        <span class="text-[13px] font-semibold text-stone">PDF 답안지 드래그 & 드롭</span>
+                    </div>
+                `;
+                return;
+            }
+            listEl.innerHTML = stuList.map((f, i) => {
                 const isSelected = (currentLoadedStudentFn === f.filename);
                 return `
                     <div class="flex justify-between items-center px-3 py-2 rounded-lg border border-line cursor-pointer transition-colors ${isSelected ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="loadStudent('${f.filename}')">
