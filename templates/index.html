@@ -1421,6 +1421,12 @@
             }
         }
 
+        function autoResizeTextarea(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = Math.max(38, el.scrollHeight) + 'px';
+        }
+
         function renderRuleItems(rules) {
             const area = document.getElementById('rule-area');
             if (!area) return;
@@ -1437,15 +1443,20 @@
             }
 
             area.innerHTML = rules.map((r, i) => {
-                const textVal = (typeof r === 'string' ? r : (r && r.text ? r.text : '')).replace(/"/g, '&quot;');
+                const rawVal = (typeof r === 'string' ? r : (r && r.text ? r.text : ''));
+                const safeVal = rawVal.replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 return `
-                    <div class="rule-item flex items-center gap-2 bg-surface-50 p-2 rounded-xl border border-line">
-                        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-brand-600 text-white font-bold text-[12px] shrink-0">${i + 1}</span>
-                        <input type="text" placeholder="예: '주변 압력이 떨어진다' 등 유사 표현도 정답 인정" value="${textVal}" oninput="saveData()" class="rule-input fld flex-1 p-2 text-[13px]">
-                        <button type="button" onclick="deleteRuleItem(${i})" title="기준 삭제" class="text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded-lg font-bold px-2 py-1 cursor-pointer transition-colors">✖</button>
+                    <div class="rule-item flex items-start gap-2 bg-surface-50 p-2 rounded-xl border border-line">
+                        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-brand-600 text-white font-bold text-[12px] shrink-0 mt-1">${i + 1}</span>
+                        <textarea rows="1" placeholder="예: '주변 압력이 떨어진다' 등 유사 표현도 정답 인정" oninput="autoResizeTextarea(this); saveData()" class="rule-input flex-1 p-2 text-[13px] bg-white text-text-main border border-line rounded-lg resize-none outline-none leading-relaxed overflow-hidden focus:border-brand-600 transition-all">${safeVal}</textarea>
+                        <button type="button" onclick="deleteRuleItem(${i})" title="기준 삭제" class="text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded-lg font-bold px-2 py-1 cursor-pointer transition-colors shrink-0 mt-0.5">✖</button>
                     </div>
                 `;
             }).join('');
+
+            setTimeout(() => {
+                area.querySelectorAll('.rule-input').forEach(el => autoResizeTextarea(el));
+            }, 0);
         }
 
         function addRuleItem() { 
@@ -1458,7 +1469,9 @@
             saveData(); 
             const inputs = document.querySelectorAll('.rule-input');
             if (inputs.length > 0) {
-                inputs[inputs.length - 1].focus();
+                const last = inputs[inputs.length - 1];
+                last.focus();
+                autoResizeTextarea(last);
             }
         }
 
