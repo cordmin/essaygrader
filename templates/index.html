@@ -1850,16 +1850,21 @@
             triggerBackendAutosave();
         }
 
+        let currentLoadedStudentFn = null;
+
         function renderStuList() {
-            document.getElementById('student-list').innerHTML = stuList.map((f, i) => `
-                <div class="flex justify-between items-center px-3 py-2 bg-surface-0 border border-line rounded-lg hover:bg-surface-50 cursor-pointer" onclick="loadStudent('${f.filename}')">
-                    <span class="font-bold text-text-main flex items-center text-[12.5px]">
-                        ${f.class} 
-                        <input type="number" value="${f.num}" onchange="updateStudentNum(${i}, this.value)" onclick="event.stopPropagation()" class="fld w-12 text-center ml-2 mr-1 text-brand-600 font-bold py-0.5 text-[12px]">번
-                    </span>
-                    <button onclick="openDeleteModal(event, ${i})" class="text-[#F04A4A] hover:bg-[#F04A4A]/10 rounded font-bold px-1.5 py-0.5 cursor-pointer">✖</button>
-                </div>
-            `).join('');
+            document.getElementById('student-list').innerHTML = stuList.map((f, i) => {
+                const isSelected = (currentLoadedStudentFn === f.filename);
+                return `
+                    <div class="flex justify-between items-center px-3 py-2 rounded-lg border border-line cursor-pointer transition-colors ${isSelected ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="loadStudent('${f.filename}')">
+                        <span class="flex items-center text-[12.5px] ${isSelected ? 'text-white' : 'text-text-main'}">
+                            ${f.class} 
+                            <input type="number" value="${f.num}" onchange="updateStudentNum(${i}, this.value)" onclick="event.stopPropagation()" class="fld w-12 text-center ml-2 mr-1 font-bold py-0.5 text-[12px] ${isSelected ? 'bg-white text-brand-600' : 'text-brand-600'}">번
+                        </span>
+                        <button onclick="openDeleteModal(event, ${i})" class="${isSelected ? 'text-white/80 hover:text-white hover:bg-white/20' : 'text-[#F04A4A] hover:bg-[#F04A4A]/10'} rounded font-bold px-1.5 py-0.5 cursor-pointer transition-colors">✖</button>
+                    </div>
+                `;
+            }).join('');
         }
 
         function deleteAllStudents() {
@@ -1870,6 +1875,7 @@
         function executeDeleteAll() {
             closeModal('modal-delete-all');
             stuList = []; 
+            currentLoadedStudentFn = null;
             updateClassFilters(); 
             renderStuList(); 
             fetch('/api/clear_autosave', { method: 'POST' });
@@ -1916,7 +1922,7 @@
 
         function executeDelete(mode) {
             if (delTargetIdx === null) return; 
-            stuList.splice(delTargetIdx, 1);
+            const deleted = stuList.splice(delTargetIdx, 1)[0];
             
             if (mode === 'pull') {
                 let cConfigs = Array.from(document.querySelectorAll('.class-row')).map(row => ({ 
@@ -1937,6 +1943,18 @@
                     }
                 });
             }
+
+            if (deleted && currentLoadedStudentFn === deleted.filename) {
+                if (stuList.length > 0) {
+                    const nextIdx = Math.min(delTargetIdx, stuList.length - 1);
+                    loadStudent(stuList[nextIdx].filename);
+                } else {
+                    currentLoadedStudentFn = null;
+                    if (cropper) { cropper.destroy(); cropper = null; }
+                    document.getElementById('viewer').src = "";
+                }
+            }
+
             closeModal('modal-delete-opt'); 
             updateClassFilters(); 
             renderStuList();
@@ -1945,6 +1963,8 @@
         }
 
         function loadStudent(fn) { 
+            currentLoadedStudentFn = fn;
+            renderStuList();
             const img = document.getElementById('viewer'); 
             img.src = `/static/uploads/${fn}`; 
             
