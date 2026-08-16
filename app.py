@@ -61,6 +61,70 @@ def ref_guide():
 
 
 ref_window = None
+window = None
+allow_exit = False
+
+class AppApi:
+    def exit_app(self):
+        global allow_exit
+        allow_exit = True
+        if window:
+            window.destroy()
+
+    def minimize(self):
+        try:
+            if window:
+                window.minimize()
+        except Exception:
+            pass
+
+    def toggle_maximize(self):
+        try:
+            if window:
+                if getattr(window, '_is_maximized', False):
+                    window.restore()
+                    window._is_maximized = False
+                else:
+                    window.maximize()
+                    window._is_maximized = True
+        except Exception:
+            pass
+
+    def open_ref_window(self):
+        global ref_window
+        try:
+            if ref_window:
+                try:
+                    ref_window.show()
+                    ref_window.restore()
+                    return
+                except Exception:
+                    ref_window = None
+            ref_window = webview.create_window(
+                title="참고 기준",
+                url="http://127.0.0.1:5000/ref_guide",
+                width=620,
+                height=700,
+                min_size=(450, 400),
+                frameless=True,
+                easy_drag=False,
+                resizable=True,
+                js_api=app_api
+            )
+        except Exception as e:
+            logger.error(f"참고 기준 윈도우 생성 실패: {e}")
+
+    def close_ref_window(self):
+        global ref_window
+        try:
+            if ref_window:
+                ref_window.destroy()
+                ref_window = None
+        except Exception:
+            ref_window = None
+
+app_api = AppApi()
+
 
 @app.route('/api/open_ref_window', methods=['POST', 'GET'])
 def api_open_ref_window():
@@ -82,11 +146,25 @@ def api_open_ref_window():
             min_size=(450, 400),
             frameless=True,
             easy_drag=False,
-            resizable=True
+            resizable=True,
+            js_api=app_api
         )
         return jsonify({"status": "opened"})
     except Exception as e:
         logger.error(f"참고 기준 윈도우 생성 실패: {e}")
+        return jsonify({"status": "error", "message": str(e)})
+
+
+@app.route('/api/close_ref_window', methods=['POST', 'GET'])
+def api_close_ref_window():
+    global ref_window
+    try:
+        if ref_window:
+            ref_window.destroy()
+            ref_window = None
+        return jsonify({"status": "closed"})
+    except Exception as e:
+        logger.error(f"참고 기준 윈도우 닫기 실패: {e}")
         return jsonify({"status": "error", "message": str(e)})
 
 
@@ -233,64 +311,6 @@ if __name__ == '__main__':
     server_thread.daemon = True
     server_thread.start()
 
-    class Api:
-        def exit_app(self):
-            global allow_exit
-            allow_exit = True
-            window.destroy()
-
-        def minimize(self):
-            try:
-                window.minimize()
-            except Exception:
-                pass
-
-        def toggle_maximize(self):
-            try:
-                if getattr(window, '_is_maximized', False):
-                    window.restore()
-                    window._is_maximized = False
-                else:
-                    window.maximize()
-                    window._is_maximized = True
-            except Exception:
-                pass
-
-        def open_ref_window(self):
-            global ref_window
-            try:
-                if ref_window:
-                    try:
-                        ref_window.show()
-                        ref_window.restore()
-                        return
-                    except Exception:
-                        ref_window = None
-                ref_window = webview.create_window(
-                    title="참고 기준",
-                    url="http://127.0.0.1:5000/ref_guide",
-                    width=620,
-                    height=700,
-                    min_size=(450, 400),
-                    frameless=True,
-                    easy_drag=False,
-                    resizable=True
-                )
-            except Exception as e:
-                logger.error(f"참고 기준 윈도우 생성 실패: {e}")
-
-        def close_ref_window(self):
-            global ref_window
-            try:
-                if ref_window:
-                    ref_window.destroy()
-                    ref_window = None
-            except Exception:
-                ref_window = None
-
-    api = Api()
-    allow_exit = False
-
     def on_closing():
         global allow_exit
         if allow_exit:
@@ -315,7 +335,7 @@ if __name__ == '__main__':
         frameless=True,
         easy_drag=False,
         resizable=True,
-        js_api=api
+        js_api=app_api
     )
 
     window.events.closing += on_closing
