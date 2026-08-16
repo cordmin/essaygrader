@@ -461,126 +461,128 @@
         <div class="flex-grow min-w-0 flex flex-col relative z-10 h-full overflow-hidden">
 
             <!-- ── [탭 1] 채점 기준 설정 ────────────────────────────────── -->
-            <div id="tab-1" class="content-body flex flex-col h-full gap-3 overflow-hidden">
-                <!-- 상단 독립 액션 버튼 영역 (우측 정렬) -->
-                <div class="flex justify-end gap-2 shrink-0">
-                    <button onclick="document.getElementById('load-settings').click()"
-                            class="py-2 px-4 bg-surface-0 hover:bg-surface-50 text-text-main border border-line font-bold rounded-xl text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
-                        <svg class="w-4 h-4 text-stone"><use href="#i-folder-open"/></svg>
-                        <span>채점기준 열기</span>
-                    </button>
-                    <button onclick="saveSettings()"
-                            class="py-2 px-4 bg-surface-0 hover:bg-surface-50 text-text-main border border-line font-bold rounded-xl text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
-                        <svg class="w-4 h-4 text-stone"><use href="#i-save"/></svg>
-                        <span>채점기준 저장</span>
-                    </button>
-                    <input type="file" id="load-settings" class="hidden" accept=".json" onchange="loadSettings(this)">
-                </div>
-
-                <!-- 메인 분할 영역 (좌측 복합 영역 + 우측 문항 세부 설정 카드) -->
-                <div class="flex-1 min-h-0 flex gap-3 overflow-hidden">
-                    
-                    <!-- [좌측 복합 영역] (상단: 채점대상 설정 + 출제 문항 / 하단: 작성 예시 가이드) -->
-                    <div class="w-[530px] flex flex-col gap-3 shrink-0 h-full overflow-hidden">
-                        <!-- 좌측 상단 2개 카드 (채점대상 설정 + 출제 문항) -->
-                        <div class="flex-1 min-h-0 flex gap-3 overflow-hidden">
-                            <!-- 1. 채점대상 설정 카드 -->
-                            <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
-                                <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
-                                    <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
-                                        <svg class="w-4 h-4 text-stone"><use href="#i-user"/></svg> 채점대상 설정
-                                    </h3>
-                                    <button onclick="addClass()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer">+ 반 추가</button>
-                                </div>
-                                <div id="class-area" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
+            <div id="tab-1" class="content-body flex h-full gap-3 overflow-hidden">
+                <!-- [좌측 복합 영역] (상단: 채점대상 설정 + 출제 문항 / 하단: 채점 기준 가이드) -->
+                <div class="w-[530px] flex flex-col gap-3 shrink-0 h-full overflow-hidden">
+                    <!-- 좌측 상단 2개 카드 (채점대상 설정 + 출제 문항) -->
+                    <div class="flex-1 min-h-0 flex gap-3 overflow-hidden">
+                        <!-- 1. 채점대상 설정 카드 -->
+                        <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                            <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
+                                <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-stone"><use href="#i-user"/></svg> 채점대상 설정
+                                </h3>
+                                <button onclick="addClass()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer">+ 반 추가</button>
                             </div>
-                            
-                            <!-- 2. 출제 문항 카드 -->
-                            <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
-                                <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
-                                    <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
-                                        <svg class="w-4 h-4 text-stone"><use href="#i-file-text"/></svg> 출제 문항
-                                    </h3>
-                                    <button onclick="addQuestion()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer">+ 문항 추가</button>
-                                </div>
-                                <div id="q-list" class="flex-1 overflow-y-auto p-2.5 flex flex-col gap-1.5"></div>
-                            </div>
+                            <div id="class-area" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
                         </div>
-
-                        <!-- 좌측 하단 카드 (작성 예시 가이드 테이블) -->
-                        <div class="bg-surface-0 rounded-2xl border border-line p-3.5 flex flex-col shrink-0 select-text">
-                            <div class="flex items-center gap-1.5 mb-2 text-stone font-bold text-[12.5px]">
-                                <svg class="w-4 h-4 text-brand-600"><use href="#i-info"/></svg>
-                                <span>작성 예시 가이드 <span class="text-[11px] font-normal text-stone/80">(아래 예시 문구를 드래그하여 복사·활용할 수 있습니다)</span></span>
+                        
+                        <!-- 2. 출제 문항 카드 -->
+                        <div class="flex-1 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
+                            <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
+                                <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-stone"><use href="#i-file-text"/></svg> 출제 문항
+                                </h3>
+                                <button onclick="addQuestion()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[11.5px] rounded-md transition-colors cursor-pointer">+ 문항 추가</button>
                             </div>
-                            <div class="overflow-x-auto rounded-lg border border-line">
-                                <table class="w-full text-left border-collapse text-[12px]">
-                                    <thead>
-                                        <tr class="bg-surface-100 text-stone border-b border-line">
-                                            <th class="p-2 w-24 text-center font-bold">유형</th>
-                                            <th class="p-2 font-bold">권장 작성 문구 (드래그하여 복사)</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-line text-text-main">
-                                        <tr class="hover:bg-surface-50">
-                                            <td class="p-2 text-center font-bold text-stone bg-surface-50/50">부분점수 제한</td>
-                                            <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.</td>
-                                        </tr>
-                                        <tr class="hover:bg-surface-50">
-                                            <td class="p-2 text-center font-bold text-stone bg-surface-50/50">필수조건 명시</td>
-                                            <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">(조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락되거나 틀리면 무조건 0점 처리.</td>
-                                        </tr>
-                                        <tr class="hover:bg-surface-50">
-                                            <td class="p-2 text-center font-bold text-stone bg-surface-50/50">유사답안 인정</td>
-                                            <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">'기압 감소', '주변 압력 하강' 등 동의어 및 유사 표현도 모두 정답 인정.</td>
-                                        </tr>
-                                        <tr class="hover:bg-surface-50">
-                                            <td class="p-2 text-center font-bold text-stone bg-surface-50/50">감점방지 지침</td>
-                                            <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념만 충족하면 만점 부여.</td>
-                                        </tr>
-                                        <tr class="hover:bg-surface-50">
-                                            <td class="p-2 text-center font-bold text-stone bg-surface-50/50">단위 감점</td>
-                                            <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                            <div id="q-list" class="flex-1 overflow-y-auto p-2.5 flex flex-col gap-1.5"></div>
                         </div>
                     </div>
 
-                    <!-- [우측 영역] 3. 문항 세부 설정 카드 -->
-                    <div class="flex-1 min-w-0 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden h-full">
+                    <!-- 좌측 하단 카드 (채점 기준 가이드) -->
+                    <div class="bg-surface-0 rounded-2xl border border-line flex flex-col shrink-0 select-text overflow-hidden">
                         <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
                             <h3 class="font-bold text-[13px] text-text-main flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-stone"><use href="#i-edit-3"/></svg>
-                                <span id="q-title">문항 세부 설정</span>
+                                <svg class="w-4 h-4 text-stone"><use href="#i-info"/></svg>
+                                <span>채점 기준 가이드</span>
                             </h3>
+                            <span class="text-[11px] font-normal text-stone">※ 예시 문구를 드래그하여 복사·활용할 수 있습니다.</span>
                         </div>
-                        <div class="flex-1 overflow-y-auto p-5 flex flex-col">
-                            <div id="q-form" class="hidden flex flex-col gap-4 max-w-3xl">
-                                <div class="flex items-center gap-3">
-                                    <label class="font-bold text-[13px] text-text-main">1. 배점 입력</label>
-                                    <div class="flex items-center gap-1">
-                                        <input type="number" id="inp-score" oninput="saveData()" class="fld w-16 p-1.5 text-center font-bold text-[14px]">
-                                        <span class="font-bold text-[13px] text-stone">점</span>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-[13px] text-text-main mb-1.5">2. 모범 답안</label>
-                                    <textarea id="inp-model" rows="5" oninput="saveData()" placeholder="모범 답안을 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
-                                </div>
-                                <div>
-                                    <div class="flex items-center justify-between mb-1.5">
-                                        <label class="font-bold text-[13px] text-text-main">3. 채점 기준 및 인정 답안</label>
-                                        <button type="button" onclick="addRuleItem()" class="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-sm">
-                                            <svg class="w-3.5 h-3.5"><use href="#i-plus"/></svg>
-                                            <span>기준 추가</span>
-                                        </button>
-                                    </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-[12px]">
+                                <thead>
+                                    <tr class="bg-surface-100/70 text-stone border-b border-line">
+                                        <th class="p-2 w-24 text-center font-bold">유형</th>
+                                        <th class="p-2 font-bold">권장 작성 문구 (드래그하여 복사)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-line text-text-main">
+                                    <tr class="hover:bg-surface-50">
+                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">부분점수 제한</td>
+                                        <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.</td>
+                                    </tr>
+                                    <tr class="hover:bg-surface-50">
+                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">필수조건 명시</td>
+                                        <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">(조건 A)와 (조건 B)를 모두 서술해야 10점, 조건 둘 중 하나라도 누락되거나 틀리면 무조건 0점 처리.</td>
+                                    </tr>
+                                    <tr class="hover:bg-surface-50">
+                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">유사답안 인정</td>
+                                        <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">'기압 감소', '주변 압력 하강' 등 동의어 및 유사 표현도 모두 정답 인정.</td>
+                                    </tr>
+                                    <tr class="hover:bg-surface-50">
+                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">감점방지 지침</td>
+                                        <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념만 충족하면 만점 부여.</td>
+                                    </tr>
+                                    <tr class="hover:bg-surface-50">
+                                        <td class="p-2 text-center font-bold text-stone bg-surface-50/50">단위 감점</td>
+                                        <td class="p-2 font-mono text-[11.5px] select-all cursor-text text-stone">단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
 
-                                    <!-- 동적 채점 기준 목록 영역 (자동 넘버링) -->
-                                    <div id="rule-area" class="flex flex-col gap-2"></div>
+                <!-- [우측 영역] 3. 문항별 세부 설정 카드 -->
+                <div class="flex-1 min-w-0 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden h-full">
+                    <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
+                        <div class="flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-stone"><use href="#i-edit-3"/></svg>
+                            <h3 class="font-bold text-[13px] text-text-main">문항별 세부 설정</h3>
+                            <div class="flex items-center gap-1 bg-surface-0 px-2 py-0.5 rounded-lg border border-line text-[12px] font-bold text-text-main ml-1.5 shadow-sm">
+                                <button type="button" onclick="prevQuestion()" title="이전 문항" class="hover:text-brand-600 px-1 cursor-pointer transition-colors">◀</button>
+                                <span id="q-pager-indicator" class="text-stone font-semibold text-[11.5px] px-0.5">1문항 / 1문항</span>
+                                <button type="button" onclick="nextQuestion()" title="다음 문항" class="hover:text-brand-600 px-1 cursor-pointer transition-colors">▶</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="document.getElementById('load-settings').click()"
+                                    class="py-1 px-3 bg-surface-0 hover:bg-surface-100 text-text-main border border-line font-bold rounded-lg text-[12px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                                <svg class="w-3.5 h-3.5 text-stone"><use href="#i-folder-open"/></svg>
+                                <span>채점기준 열기</span>
+                            </button>
+                            <button onclick="saveSettings()"
+                                    class="py-1 px-3 bg-surface-0 hover:bg-surface-100 text-text-main border border-line font-bold rounded-lg text-[12px] cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                                <svg class="w-3.5 h-3.5 text-stone"><use href="#i-save"/></svg>
+                                <span>채점기준 저장</span>
+                            </button>
+                            <input type="file" id="load-settings" class="hidden" accept=".json" onchange="loadSettings(this)">
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-5 flex flex-col">
+                        <div id="q-form" class="hidden flex flex-col gap-4 max-w-3xl">
+                            <div class="flex items-center gap-3">
+                                <label class="font-bold text-[13px] text-text-main">1. 배점 입력</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="inp-score" oninput="saveData()" class="fld w-16 p-1.5 text-center font-bold text-[14px]">
+                                    <span class="font-bold text-[13px] text-stone">점</span>
                                 </div>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-[13px] text-text-main mb-1.5">2. 모범 답안</label>
+                                <textarea id="inp-model" rows="5" oninput="saveData()" placeholder="모범 답안을 입력하세요" class="fld w-full p-3 text-[13px] resize-none leading-relaxed"></textarea>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="font-bold text-[13px] text-text-main">3. 채점 기준 및 인정 답안</label>
+                                    <button type="button" onclick="addRuleItem()" class="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-stone hover:text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer flex items-center gap-1 shadow-sm">
+                                        <svg class="w-3.5 h-3.5"><use href="#i-plus"/></svg>
+                                        <span>기준 추가</span>
+                                    </button>
+                                </div>
+
+                                <!-- 동적 채점 기준 목록 영역 (자동 넘버링) -->
+                                <div id="rule-area" class="flex flex-col gap-2"></div>
                             </div>
                         </div>
                     </div>
@@ -1381,6 +1383,18 @@
             };
         }
 
+        function prevQuestion() {
+            if (curQ > 0) {
+                selectQ(curQ - 1);
+            }
+        }
+
+        function nextQuestion() {
+            if (curQ < qData.length - 1) {
+                selectQ(curQ + 1);
+            }
+        }
+
         function renderQList() {
             document.getElementById('q-list').innerHTML = qData.map((q, i) => `
                 <div class="flex justify-between items-center p-2.5 rounded-lg border border-line cursor-pointer transition-colors ${curQ === i ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="selectQ(${i})">
@@ -1389,6 +1403,13 @@
                 </div>
             `).join('');
             document.getElementById('sel-q').innerHTML = qData.map((q, i) => `<option value="${i}">${q.title}</option>`).join('');
+            
+            const pager = document.getElementById('q-pager-indicator');
+            if (pager) {
+                const total = Math.max(1, qData.length);
+                const current = (curQ !== null && curQ >= 0 && curQ < qData.length) ? (curQ + 1) : 1;
+                pager.innerText = `${current}문항 / ${total}문항`;
+            }
         }
 
         function parseRulesToArray(rules) {
@@ -1408,7 +1429,6 @@
                 if (!q) return; 
                 
                 document.getElementById('q-form').classList.remove('hidden'); 
-                document.getElementById('q-title').innerText = q.title + " 세부 설정";
                 
                 const elScore = document.getElementById('inp-score');
                 const elQuest = document.getElementById('inp-quest');
@@ -1420,6 +1440,9 @@
                 
                 q.rules = parseRulesToArray(q.rules);
                 renderRuleItems(q.rules);
+
+                const pager = document.getElementById('q-pager-indicator');
+                if (pager) pager.innerText = `${idx + 1}문항 / ${Math.max(1, qData.length)}문항`;
             } catch (e) {
                 console.error("문항 전환 중 에러 방어:", e);
             }
