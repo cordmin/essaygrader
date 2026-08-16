@@ -1515,10 +1515,7 @@
             if (!Array.isArray(rules) || rules.length === 0) {
                 area.innerHTML = `
                     <div class="p-3.5 rounded-xl border border-dashed border-line text-center bg-surface-50/50">
-                        <p class="text-stone text-[12px] mb-1.5 font-semibold">등록된 채점 기준이 없습니다. 아래 버튼으로 추가하세요.</p>
-                        <button type="button" onclick="addRuleItem()" class="px-3 py-1.5 bg-surface-0 hover:bg-surface-100 text-text-main border border-line rounded-lg text-[12px] font-bold transition-colors cursor-pointer shadow-sm">
-                            + 채점 기준 추가
-                        </button>
+                        <p class="text-stone text-[12.5px] font-semibold">등록된 채점 기준이 없습니다. [+ 기준 추가] 버튼을 눌러주세요.</p>
                     </div>
                 `;
                 return;
