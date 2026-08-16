@@ -168,6 +168,23 @@ def api_close_ref_window():
         return jsonify({"status": "error", "message": str(e)})
 
 
+@app.route('/api/toggle_maximize', methods=['POST', 'GET'])
+def api_toggle_maximize():
+    global window
+    try:
+        if window:
+            if getattr(window, '_is_maximized', False):
+                window.restore()
+                window._is_maximized = False
+            else:
+                window.maximize()
+                window._is_maximized = True
+        return jsonify({"status": "ok", "maximized": getattr(window, '_is_maximized', False)})
+    except Exception as e:
+        logger.error(f"toggle_maximize 실패: {e}")
+        return jsonify({"status": "error", "message": str(e)})
+
+
 # ── [라우터] 자동 임시 저장 ──────────────────────────────────────────
 @app.route('/api/autosave', methods=['POST'])
 def autosave():

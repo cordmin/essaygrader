@@ -365,7 +365,7 @@
     </svg>
 
     <!-- ── 커스텀 타이틀바 (frameless 창 호환) ────────────────────────── -->
-    <div id="titlebar" class="pywebview-drag-region sky text-chrome-text px-4 py-[8px] flex justify-between items-center text-[13px] flex-shrink-0 z-30">
+    <div id="titlebar" ondblclick="toggleWindowMaximize(event)" class="pywebview-drag-region sky text-chrome-text px-4 py-[8px] flex justify-between items-center text-[13px] flex-shrink-0 z-30 select-none">
         <span class="font-bold tracking-tight flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             AI 서술형 채점 시스템
@@ -374,7 +374,7 @@
             <button onclick="if(window.pywebview) window.pywebview.api.minimize()" title="최소화" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:bg-white/20 hover:text-chrome-text rounded-md cursor-pointer transition-colors">
                 <svg class="w-4 h-4"><use href="#i-minus"/></svg>
             </button>
-            <button onclick="if(window.pywebview) window.pywebview.api.toggle_maximize()" title="최대화/이전크기" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:bg-white/20 hover:text-chrome-text rounded-md cursor-pointer transition-colors">
+            <button onclick="toggleWindowMaximize(event)" title="최대화/이전크기" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:bg-white/20 hover:text-chrome-text rounded-md cursor-pointer transition-colors">
                 <svg class="w-3.5 h-3.5"><use href="#i-square"/></svg>
             </button>
             <button onclick="openExitModal()" title="닫기" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:bg-[#F04A4A] hover:text-white rounded-md cursor-pointer transition-colors">
@@ -1078,6 +1078,15 @@
         let toastTimer = null;
 
         function openExitModal() { document.getElementById('modal-exit').classList.remove('hidden'); }
+
+        function toggleWindowMaximize(e) {
+            if (e && (e.target.closest('button') || e.target.closest('input') || e.target.closest('a'))) return;
+            if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.toggle_maximize === 'function') {
+                window.pywebview.api.toggle_maximize();
+            } else {
+                fetch('/api/toggle_maximize', { method: 'POST' }).catch(() => {});
+            }
+        }
 
         window.onload = function() {
             fetchConfig();
