@@ -533,7 +533,7 @@
                                 <svg class="w-4 h-4"><use href="#i-trash"/></svg>
                             </button>
                             <button onclick="document.getElementById('pdf-upload').click()" class="flex-1 h-9 bg-brand-500 hover:bg-brand-400 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-1.5 border border-white/20">
-                                <svg class="w-3.5 h-3.5 text-white/80"><use href="#i-upload"/></svg> <span>PDF 답안지 불러오기</span>
+                                <svg class="w-3.5 h-3.5 text-white/80"><use href="#i-upload"/></svg> <span>학생답안(PDF) 불러오기</span>
                             </button>
                         </div>
                         <input type="file" id="pdf-upload" class="hidden" accept=".pdf" onchange="processPDF(this)">
@@ -541,7 +541,7 @@
                     <div id="student-list" class="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
                         <div class="h-full flex flex-col items-center justify-center text-center p-4 text-stone select-none">
                             <svg class="w-8 h-8 text-stone/40 mb-2 stroke-[1.5]"><use href="#i-upload"/></svg>
-                            <span class="text-[13px] font-semibold text-stone">PDF 답안지 드래그 & 드롭</span>
+                            <span class="text-[13px] font-semibold text-stone">학생답안(PDF) 드래그 & 드롭</span>
                         </div>
                     </div>
                 </div>
@@ -1861,7 +1861,7 @@
                 listEl.innerHTML = `
                     <div class="h-full flex flex-col items-center justify-center text-center p-4 text-stone select-none">
                         <svg class="w-8 h-8 text-stone/40 mb-2 stroke-[1.5]"><use href="#i-upload"/></svg>
-                        <span class="text-[13px] font-semibold text-stone">PDF 답안지 드래그 & 드롭</span>
+                        <span class="text-[13px] font-semibold text-stone">학생답안(PDF) 드래그 & 드롭</span>
                     </div>
                 `;
                 return;
