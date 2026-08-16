@@ -387,29 +387,9 @@
     <!-- ── 전체 레이아웃 (좌측 2단 사이드바 + 우측 메인 콘텐츠) ───────── -->
     <div class="flex-1 min-h-0 overflow-hidden p-[13px] flex gap-[13px] bg-chrome">
 
-        <!-- ── 좌측 2단 독립 사이드바 ─────────────────────────────────── -->
-        <div class="w-[172px] h-full flex-shrink-0 flex flex-col gap-[13px] overflow-hidden">
-
-            <!-- [상단 사이드바 카드] 메인 실행 버튼들 -->
-            <div class="bg-surface-0 rounded-2xl border border-line p-2.5 flex flex-col gap-2 shrink-0 z-20">
-                <!-- 전체 채점 시작 -->
-                <button onclick="openBatchGradeModal()"
-                        class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-[13.5px] cursor-pointer transition-all flex items-center justify-center gap-1.5 border border-brand-500 shadow-sm">
-                    <svg class="w-4 h-4"><use href="#i-zap"/></svg>
-                    <span>전체 채점 시작</span>
-                </button>
-
-                <!-- 채점 일시 정지 -->
-                <button id="btn-pause-toggle" onclick="togglePause()"
-                        class="w-full py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[12.5px] cursor-pointer transition-all flex items-center justify-center gap-1 shadow-sm">
-                    <svg class="w-3.5 h-3.5"><use href="#i-pause"/></svg>
-                    <span>채점 일시 정지</span>
-                </button>
-            </div>
-
-            <!-- [하단 사이드바 카드] 탭 메뉴 리스트 & 푸터 -->
-            <div class="bg-surface-0 flex-1 min-h-0 rounded-2xl border border-line flex flex-col overflow-hidden">
-                <nav id="sidebar-nav" class="flex-1 min-h-0 p-2 space-y-1 overflow-y-auto">
+        <!-- ── 좌측 사이드바 ─────────────────────────────────── -->
+        <div class="w-[172px] h-full flex-shrink-0 flex flex-col overflow-hidden bg-surface-0 rounded-2xl border border-line">
+            <nav id="sidebar-nav" class="flex-1 min-h-0 p-2 space-y-1 overflow-y-auto">
                     <div tabindex="-1" class="menu-item active flex items-center gap-2 px-2.5 py-2 cursor-pointer text-[13.5px]" onclick="switchTab(1)">
                         <svg class="menu-icon w-3.5 h-3.5 flex-shrink-0"><use href="#i-edit-3"/></svg>
                         <span class="truncate">채점 기준 설정</span>
@@ -609,8 +589,25 @@
             <div id="tab-3" class="content-body hidden h-full gap-3 overflow-hidden">
                 <!-- 좌측 탐색 사이드바 -->
                 <div class="w-72 flex flex-col gap-3 shrink-0">
-                    <!-- 채점 결과 액션 카드 (열기/저장/초기화) -->
+                    <!-- 채점 실행 및 결과 관리 카드 -->
                     <div class="bg-surface-0 rounded-2xl border border-line p-2.5 flex flex-col gap-2 shrink-0">
+                        <!-- 전체 채점 시작 -->
+                        <button onclick="openBatchGradeModal()"
+                                class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-[13px] cursor-pointer transition-all flex items-center justify-center gap-1.5 border border-brand-500 shadow-sm">
+                            <svg class="w-4 h-4"><use href="#i-zap"/></svg>
+                            <span>전체 채점 시작</span>
+                        </button>
+
+                        <!-- 채점 일시 정지 -->
+                        <button id="btn-pause-toggle" onclick="togglePause()"
+                                class="w-full py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[12px] cursor-pointer transition-all flex items-center justify-center gap-1 shadow-sm">
+                            <svg class="w-3.5 h-3.5"><use href="#i-pause"/></svg>
+                            <span>채점 일시 정지</span>
+                        </button>
+
+                        <div class="border-t border-line my-0.5"></div>
+
+                        <!-- 채점결과 열기 / 저장 -->
                         <div class="grid grid-cols-2 gap-1.5">
                             <button onclick="document.getElementById('load-res-master').click()" class="py-2 bg-surface-0 hover:bg-surface-50 text-text-main border border-line rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
                                 <svg class="w-3.5 h-3.5"><use href="#i-folder-open"/></svg> 채점결과 열기
@@ -620,6 +617,8 @@
                             </button>
                         </div>
                         <input type="file" id="load-res-master" class="hidden" accept=".json" onchange="loadResults(this)">
+
+                        <!-- 채점결과 초기화 -->
                         <button onclick="openResetModal()" class="w-full py-2 bg-[#F04A4A] hover:bg-[#d93838] text-white rounded-lg font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-sm">
                             <svg class="w-3.5 h-3.5"><use href="#i-trash"/></svg> 채점결과 초기화
                         </button>
