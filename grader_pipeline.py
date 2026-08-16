@@ -103,6 +103,7 @@ class DoveGreyGrader:
                     model=self.model_name,
                     contents=[prompt, img],
                     config=types.GenerateContentConfig(
+                        system_instruction="당신은 한국 중·고등학교 서술형 시험 전문 수석 채점관입니다. 교사가 명시한 '채점 기준 및 인정답안'은 모든 평가에서 최우선으로 적용되는 절대 법령입니다. 모범 답안이나 일반 상식보다 교사의 기준과 인정답안을 100% 엄격하게 준수하여 채점하십시오.",
                         temperature=0.0,
                         response_mime_type="application/json"
                     )
