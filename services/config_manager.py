@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_CONFIG: Dict[str, Any] = {
     "api_keys": [],
     "current_model": "gemini-3.5-flash-lite",
+    "rpm_per_key": 15,
     "custom_models": [
         "gemini-3.5-flash-lite"
     ]

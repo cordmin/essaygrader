@@ -180,6 +180,7 @@
             outline: none !important;
             transition: border-color .15s, box-shadow .15s, background-color .15s !important;
         }
+        .fld-white { background-color: #FFFFFF !important; }
         .fld:hover {
             border-color: #94A3B8 !important;
             background-color: #FFFFFF !important;
@@ -868,6 +869,17 @@
                                 <button onclick="addApiKeyInput()" class="w-full py-2 bg-surface-50 hover:bg-surface-100 border border-dashed border-line text-stone hover:text-text-main rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer mt-2">+ API 키 추가</button>
                             </div>
 
+                            <div class="border-t border-line pt-4 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <label class="block font-bold text-[13px] text-text-main">API 1개당 분당 요청 수</label>
+                                    <span class="text-[11.5px] font-semibold text-stone">무료 등급 기준 15</span>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <input type="number" id="setting-rpm" min="1" max="1000" value="15" class="fld no-spin w-16 p-1.5 text-center font-bold text-[13px]">
+                                    <span class="text-[12.5px] font-bold text-stone">회</span>
+                                </div>
+                            </div>
+
                             <div class="border-t border-line pt-4 flex flex-col gap-3">
                                 <label class="font-bold text-[13px] text-text-main">AI 모델 선택</label>
                                 <div class="flex gap-2">
@@ -1389,6 +1401,8 @@
                 const res = await fetch('/api/get_config'); 
                 const conf = await res.json();
                 apiKeys = conf.api_keys || [];
+                const rpmEl = document.getElementById('setting-rpm');
+                if (rpmEl) rpmEl.value = conf.rpm_per_key || 15;
                 customModels = conf.custom_models || ["gemini-3.5-flash-lite"];
                 renderApiKeys(); 
                 renderModels(conf.model_name);
@@ -1445,6 +1459,12 @@
             renderModels(customModels[0]);
         }
 
+        // 키 1개당 분당 요청 수 (서버가 이 값을 넘지 않게 조절)
+        function rpmPerKey() {
+            const el = document.getElementById('setting-rpm');
+            return Math.max(1, parseInt(el ? el.value : 15) || 15);
+        }
+
         async function saveApiKeys() {
             const validKeys = apiKeys.filter(k => k.trim() !== "");
             apiKeys = validKeys; 
@@ -1454,10 +1474,11 @@
                 const res = await fetch('/api/set_model_and_keys', {
                     method: 'POST', 
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        model_name: document.getElementById('setting-model').value, 
-                        api_keys: validKeys, 
-                        custom_models: customModels 
+                    body: JSON.stringify({
+                        model_name: document.getElementById('setting-model').value,
+                        api_keys: validKeys,
+                        custom_models: customModels,
+                        rpm_per_key: rpmPerKey()
                     })
                 });
                 const data = await res.json();
@@ -2486,59 +2507,75 @@
             const totalTasks = stuList.length * pendingBatchIndices.length;
             let completed = 0;
 
-            try {
+            // 채점할 (문항, 학생) 목록을 만들어 여러 건을 동시에 처리한다.
+            // 실제 속도는 서버가 키별 분당 요청 한도를 지키며 조절한다.
+            const tasks = [];
             for (let j of pendingBatchIndices) {
+                for (let i = 0; i < stuList.length; i++) tasks.push({ j, i });
+            }
+
+            const activeKeyCount = apiKeys.filter(k => k && k.trim()).length;
+            const workerCount = Math.max(1, Math.min(activeKeyCount, 6));
+            let cursor = 0;
+
+            async function gradeTask(j, i) {
                 const q = qData[j];
-                for (let i = 0; i < stuList.length; i++) {
-                    if (isPaused) { 
-                        while(isPaused) { 
-                            await new Promise(r => setTimeout(r, 1000)); 
-                        } 
+                const st = stuList[i];
+
+                const img = new Image();
+                img.src = `/static/uploads/${st.filename}`;
+                await new Promise(r => img.onload = r);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = q.cropData.width;
+                canvas.height = q.cropData.height;
+                canvas.getContext('2d').drawImage(img, q.cropData.x, q.cropData.y, q.cropData.width, q.cropData.height, 0, 0, q.cropData.width, q.cropData.height);
+
+                const croppedUrl = canvas.toDataURL("image/png");
+                const blob = await new Promise(r => canvas.toBlob(r));
+
+                const fd = new FormData();
+                fd.append('file', blob);
+                fd.append('rubric', JSON.stringify(q));
+
+                try {
+                    const res = await fetch('/api/grade_cropped', { method:'POST', body:fd });
+                    const r = await res.json();
+                    st.results[j] = r;
+                    st.results[j].cropped_image = croppedUrl;
+                } catch(e) {
+                    st.results[j] = {score: "보류", reason: "통신 실패", ocr_text: "", wrong: [], ambiguous: [], cropped_image: croppedUrl};
+                }
+
+                st.totalScore = 0;
+                Object.values(st.results).forEach(r => {
+                    if (r.score !== "보류") {
+                        st.totalScore += parseInt(r.score || 0);
                     }
-                    
-                    let st = stuList[i];
+                });
 
-                    const img = new Image(); 
-                    img.src = `/static/uploads/${st.filename}`; 
-                    await new Promise(r => img.onload = r);
-                    
-                    const canvas = document.createElement('canvas'); 
-                    canvas.width = q.cropData.width; 
-                    canvas.height = q.cropData.height;
-                    canvas.getContext('2d').drawImage(img, q.cropData.x, q.cropData.y, q.cropData.width, q.cropData.height, 0, 0, q.cropData.width, q.cropData.height);
-                    
-                    const croppedUrl = canvas.toDataURL("image/png"); 
-                    const blob = await new Promise(r => canvas.toBlob(r));
-                    
-                    const fd = new FormData(); 
-                    fd.append('file', blob); 
-                    fd.append('rubric', JSON.stringify(q));
-                    
-                    try { 
-                        const res = await fetch('/api/grade_cropped', { method:'POST', body:fd }); 
-                        const r = await res.json(); 
-                        st.results[j] = r; 
-                        st.results[j].cropped_image = croppedUrl; 
-                    } catch(e) { 
-                        st.results[j] = {score: "보류", reason: "통신 실패", ocr_text: "", wrong: [], ambiguous: [], cropped_image: croppedUrl}; 
+                completed++;
+                document.querySelectorAll('.progress-bar').forEach(el => el.style.width = Math.floor((completed / totalTasks) * 100) + '%');
+                document.querySelectorAll('.progress-text').forEach(el => el.innerText = `${completed}/${totalTasks} 완료`);
+
+                triggerBackendAutosave();
+                refreshDuringGrading(j);
+            }
+
+            async function worker() {
+                while (true) {
+                    if (isPaused) {
+                        await new Promise(r => setTimeout(r, 500));
+                        continue;
                     }
-
-                    st.totalScore = 0;
-                    Object.values(st.results).forEach(r => { 
-                        if (r.score !== "보류") {
-                            st.totalScore += parseInt(r.score || 0); 
-                        }
-                    });
-
-                    completed++;
-                    document.querySelectorAll('.progress-bar').forEach(el => el.style.width = Math.floor((completed / totalTasks) * 100) + '%');
-                    document.querySelectorAll('.progress-text').forEach(el => el.innerText = `${completed}/${totalTasks} 완료`);
-                    
-                    triggerBackendAutosave();
-                    if (currentResultViewMode === 'Q' && viewQIdx === j) renderResultLists();
-                    if (currentResultViewMode === 'S') renderResultLists();
+                    const idx = cursor++;
+                    if (idx >= tasks.length) return;
+                    await gradeTask(tasks[idx].j, tasks[idx].i);
                 }
             }
+
+            try {
+                await Promise.all(Array.from({ length: workerCount }, () => worker()));
             } finally {
                 isGrading = false;
                 isPaused = false;
@@ -2547,6 +2584,19 @@
         }
 
         let currentQClassFilter = '전체';
+        let lastGradingRender = 0;
+
+        // 채점 중 화면 갱신: 좌측 목록을 통째로 다시 그리면 클릭이 씹히므로 최소한만 갱신
+        function refreshDuringGrading(qIdx) {
+            if (currentResultViewMode === 'Q') {
+                if (viewQIdx === qIdx) filterQDetail(currentQClassFilter, viewQIdx);
+                return;
+            }
+            const now = Date.now();
+            if (now - lastGradingRender < 1200) return;
+            lastGradingRender = now;
+            renderResultLists();
+        }
 
         function renderResultLists() {
             const sidebar = document.getElementById('unified-sidebar-list');
@@ -2610,7 +2660,8 @@
         }
 
         function viewQDetail(qIdx, forceRender = false) {
-            viewQIdx = qIdx; 
+            const changed = (viewQIdx !== qIdx);   // 문항이 바뀌면 스크롤을 맨 위로
+            viewQIdx = qIdx;
             const q = qData[qIdx];
             if (!q) return;
             
@@ -2628,6 +2679,11 @@
             
             renderQFilterButtons(qIdx);
             filterQDetail(currentQClassFilter, qIdx);
+
+            if (changed) {
+                const contentEl = document.getElementById('q-detail-content');
+                if (contentEl) contentEl.scrollTop = 0;
+            }
         }
 
         function renderQFilterButtons(qIdx) {
@@ -2697,21 +2753,23 @@
                         <div class="flex gap-3 items-stretch bg-surface-50 p-3 rounded-lg border border-line">
                             <div class="flex-1 flex flex-col w-0">
                                 <label class="text-[12px] font-bold text-stone mb-1">판독된 텍스트 (수정가능)</label>
-                                <div id="ov-ocr-${stIdx}-${qIdx}" contenteditable="true" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="flex-1 fld p-2.5 text-[12.5px] outline-none overflow-y-auto max-h-24 min-h-[5.5rem] leading-relaxed">${applyMarkup(res.ocr_text, res.wrong, res.ambiguous)}</div>
+                                <div id="ov-ocr-${stIdx}-${qIdx}" contenteditable="true" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="flex-1 fld fld-white p-2.5 text-[12.5px] outline-none overflow-y-auto max-h-24 min-h-[5.5rem] leading-relaxed">${applyMarkup(res.ocr_text, res.wrong, res.ambiguous)}</div>
                             </div>
                             <div class="flex-1 flex flex-col w-0">
                                 <label class="text-[12px] font-bold text-stone mb-1">사유 (수정가능)</label>
-                                <textarea id="ov-rs-${stIdx}-${qIdx}" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="flex-1 fld p-2.5 text-[12.5px] outline-none resize-none leading-relaxed">${res.reason}</textarea>
+                                <textarea id="ov-rs-${stIdx}-${qIdx}" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="flex-1 fld fld-white p-2.5 text-[12.5px] outline-none resize-none leading-relaxed">${res.reason}</textarea>
                             </div>
                             <div class="w-[85px] flex flex-col shrink-0">
                                 <label class="text-[12px] font-bold text-stone text-center mb-1">최종 점수</label>
-                                <input type="text" id="ov-sc-${stIdx}-${qIdx}" value="${res.score}" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="fld text-center font-bold text-[18px] ${scoreColor} h-full">
+                                <input type="text" id="ov-sc-${stIdx}-${qIdx}" value="${res.score}" onkeydown="handleShortcut(event, ${stIdx}, ${qIdx})" class="fld fld-white text-center font-bold text-[18px] ${scoreColor} h-full">
                             </div>
                             <div class="flex flex-col shrink-0"><span class="text-[12px] font-bold mb-1 invisible">저장</span><button onclick="overrideScore(${stIdx}, ${qIdx})" class="px-4 h-full bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center">저장</button></div>
                         </div>
                     </div>
                 `;
             }).join('');
+
+            listDiv.innerHTML = cardsHtml;
         }
 
         function renderSResultList() { 
@@ -2762,15 +2820,15 @@
                         <div class="flex gap-3 items-stretch bg-surface-50 p-3 rounded-lg border border-line">
                             <div class="flex-1 flex flex-col w-0">
                                 <label class="text-[12px] font-bold text-stone mb-1">판독된 텍스트 (수정가능)</label>
-                                <div id="ov-ocr-s-${idx}-${j}" contenteditable="true" onkeydown="handleShortcut(event, ${idx}, ${j})" class="flex-1 fld p-2.5 text-[12.5px] outline-none overflow-y-auto max-h-24 min-h-[5.5rem] leading-relaxed">${applyMarkup(res.ocr_text, res.wrong, res.ambiguous)}</div>
+                                <div id="ov-ocr-s-${idx}-${j}" contenteditable="true" onkeydown="handleShortcut(event, ${idx}, ${j})" class="flex-1 fld fld-white p-2.5 text-[12.5px] outline-none overflow-y-auto max-h-24 min-h-[5.5rem] leading-relaxed">${applyMarkup(res.ocr_text, res.wrong, res.ambiguous)}</div>
                             </div>
                             <div class="flex-1 flex flex-col w-0">
                                 <label class="text-[12px] font-bold text-stone mb-1">사유 (수정가능)</label>
-                                <textarea id="ov-rs-s-${idx}-${j}" onkeydown="handleShortcut(event, ${idx}, ${j})" class="flex-1 fld p-2.5 text-[12.5px] outline-none resize-none leading-relaxed">${res.reason}</textarea>
+                                <textarea id="ov-rs-s-${idx}-${j}" onkeydown="handleShortcut(event, ${idx}, ${j})" class="flex-1 fld fld-white p-2.5 text-[12.5px] outline-none resize-none leading-relaxed">${res.reason}</textarea>
                             </div>
                             <div class="w-[85px] flex flex-col shrink-0">
                                 <label class="text-[12px] font-bold text-stone text-center mb-1">최종 점수</label>
-                                <input type="text" id="ov-sc-s-${idx}-${j}" value="${res.score}" onkeydown="handleShortcut(event, ${idx}, ${j})" class="fld text-center font-bold text-[18px] ${scoreColor} h-full">
+                                <input type="text" id="ov-sc-s-${idx}-${j}" value="${res.score}" onkeydown="handleShortcut(event, ${idx}, ${j})" class="fld fld-white text-center font-bold text-[18px] ${scoreColor} h-full">
                             </div>
                             <div class="flex flex-col shrink-0"><span class="text-[12px] font-bold mb-1 invisible">저장</span><button onclick="overrideScore(${idx}, ${j})" class="px-4 h-full bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-bold text-[12.5px] transition-colors cursor-pointer flex items-center justify-center">저장</button></div>
                         </div>

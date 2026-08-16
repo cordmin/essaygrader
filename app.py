@@ -43,7 +43,8 @@ pdf_service = PdfService(UPLOAD_FOLDER)
 initial_config = config_mgr.load_config()
 grader = DoveGreyGrader(
     api_keys=initial_config.get("api_keys", []),
-    model_name=initial_config.get("current_model", initial_config.get("model_name", "gemini-3.5-flash-lite"))
+    model_name=initial_config.get("current_model", initial_config.get("model_name", "gemini-3.5-flash-lite")),
+    rpm_per_key=initial_config.get("rpm_per_key", 15)
 )
 
 # Flask 앱 인스턴스
@@ -256,11 +257,13 @@ def set_model_and_keys():
         current_config['model_name'] = model
         current_config['api_keys'] = data.get('api_keys', current_config.get('api_keys', []))
         current_config['custom_models'] = data.get('custom_models', current_config.get('custom_models', []))
+        current_config['rpm_per_key'] = max(1, int(data.get('rpm_per_key', current_config.get('rpm_per_key', 15)) or 15))
 
         config_mgr.save_config(current_config)
 
         grader.model_name = model
         grader.update_keys(current_config['api_keys'])
+        grader.set_rpm_per_key(current_config['rpm_per_key'])
 
         return jsonify({"status": "success", "config": current_config})
     except Exception as e:

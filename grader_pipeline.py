@@ -7,7 +7,8 @@ import json
 import re
 import threading
 import logging
-from typing import List, Dict, Any, Optional
+from collections import deque
+from typing import List, Dict, Any, Optional, Deque
 
 import PIL.Image
 import PIL.ImageEnhance
@@ -19,15 +20,23 @@ from prompts.rubric_prompt import build_grading_prompt
 logger = logging.getLogger(__name__)
 
 class DoveGreyGrader:
-    def __init__(self, api_keys: Optional[List[str]] = None, model_name: str = 'gemini-3.5-flash-lite'):
+    def __init__(self, api_keys: Optional[List[str]] = None, model_name: str = 'gemini-3.5-flash-lite',
+                 rpm_per_key: int = 15):
         self.api_keys: List[str] = api_keys or []
         self.model_name: str = model_name
+        self.rpm_per_key: int = max(1, int(rpm_per_key))
         self._lock = threading.Lock()
         self._key_index = 0
         self._clients: Dict[str, genai.Client] = {}
+        self._usage: Dict[str, Deque[float]] = {}   # 키별 최근 60초 요청 시각
 
         if self.api_keys:
             self.update_keys(self.api_keys)
+
+    def set_rpm_per_key(self, rpm: int) -> None:
+        """키 1개당 분당 허용 요청 수 갱신"""
+        with self._lock:
+            self.rpm_per_key = max(1, int(rpm))
 
     def update_keys(self, api_keys: List[str]) -> bool:
         """API 키 목록 업데이트 및 클라이언트 풀 갱신 (Thread-safe)"""
@@ -45,17 +54,44 @@ class DoveGreyGrader:
                     except Exception as e:
                         logger.warning(f"[Grader] API 클라이언트 초기화 실패 (키 앞자리: {k[:6]}...): {e}")
             self._clients = new_clients
+            self._usage = {k: self._usage.get(k, deque()) for k in self.api_keys}
             logger.info(f"[Grader] 활성 API 키 풀 업데이트 완료: 총 {len(self.api_keys)}개")
             return True
 
     def _get_next_client(self) -> Optional[genai.Client]:
-        """라운드 로빈 방식으로 다음 가용 클라이언트 반환 (Thread-safe)"""
-        with self._lock:
-            if not self.api_keys or not self._clients:
-                return None
-            key = self.api_keys[self._key_index % len(self.api_keys)]
-            self._key_index = (self._key_index + 1) % len(self.api_keys)
-            return self._clients.get(key)
+        """분당 요청 한도(rpm_per_key)를 지키며 다음 가용 클라이언트 반환 (Thread-safe)
+
+        여유 있는 키가 없으면 가장 먼저 한도가 풀리는 시점까지 대기한다.
+        """
+        while True:
+            with self._lock:
+                if not self.api_keys or not self._clients:
+                    return None
+
+                now = time.time()
+                soonest = None
+
+                # 라운드 로빈 순서대로 한도 여유가 있는 키 탐색
+                for offset in range(len(self.api_keys)):
+                    key = self.api_keys[(self._key_index + offset) % len(self.api_keys)]
+                    calls = self._usage.setdefault(key, deque())
+
+                    while calls and now - calls[0] >= 60:
+                        calls.popleft()
+
+                    if len(calls) < self.rpm_per_key:
+                        calls.append(now)
+                        self._key_index = (self._key_index + offset + 1) % len(self.api_keys)
+                        return self._clients.get(key)
+
+                    free_at = calls[0] + 60
+                    if soonest is None or free_at < soonest:
+                        soonest = free_at
+
+                wait = max(0.05, (soonest or now) - now)
+
+            logger.debug(f"[Grader] 분당 요청 한도 도달, {wait:.1f}초 대기 후 재시도")
+            time.sleep(min(wait, 5))
 
     def _preprocess_image(self, image_path: str) -> PIL.Image.Image:
         """손글씨 OCR 판독률 극대화를 위한 명암비 및 선명도 증폭 전처리"""
