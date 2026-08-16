@@ -2324,27 +2324,47 @@
             }
         }
 
+        let currentQClassFilter = '전체';
+
         function renderResultLists() {
             const sidebar = document.getElementById('unified-sidebar-list');
+            if (!sidebar) return;
+
             if (currentResultViewMode === 'Q') {
-                sidebar.innerHTML = qData.map((q, j) => {
-                    if(!q.cropData) return '';
-                    return `
-                        <div class="question-item px-3.5 py-2.5 rounded-lg border border-line cursor-pointer font-bold text-[13px] transition-colors ${viewQIdx === j ? 'bg-brand-600 text-white' : 'bg-surface-0 hover:bg-surface-50 text-text-main'}" onclick="viewQDetail(${j})">
-                            ${q.title}
-                        </div>
-                    `;
-                }).join('');
-                if (viewQIdx !== null && viewQIdx < qData.length) viewQDetail(viewQIdx);
+                const validQs = qData.map((q, j) => ({ q, j })).filter(item => item.q && item.q.cropData);
+                if (validQs.length === 0) {
+                    sidebar.innerHTML = `<div class="p-3 text-center text-stone text-[12px] font-semibold">지정된 문항 영역이 없습니다.</div>`;
+                    const titleEl = document.getElementById('q-detail-title');
+                    if (titleEl) titleEl.innerText = "문항 선택";
+                    const filterArea = document.getElementById('q-filter-area');
+                    if (filterArea) filterArea.innerHTML = "";
+                    const contentEl = document.getElementById('q-detail-content');
+                    if (contentEl) contentEl.innerHTML = `<div class="text-stone p-6 text-center font-bold text-[13px]">답안지 영역이 설정된 문항이 없습니다.</div>`;
+                    return;
+                }
+                
+                if (viewQIdx === null || !qData[viewQIdx] || !qData[viewQIdx].cropData) {
+                    viewQIdx = validQs[0].j;
+                }
+
+                sidebar.innerHTML = validQs.map(({ q, j }) => `
+                    <div data-qidx="${j}" class="question-item px-3.5 py-2.5 rounded-lg border border-line cursor-pointer text-[13px] ${viewQIdx === j ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="viewQDetail(${j})">
+                        ${q.title}
+                    </div>
+                `).join('');
+                
+                viewQDetail(viewQIdx, true);
             } else {
-                const filterVal = document.getElementById('s-class-filter').value || '전체';
+                const filterEl = document.getElementById('s-class-filter');
+                const filterVal = filterEl ? (filterEl.value || '전체') : '전체';
                 const targetList = (filterVal === '전체') ? stuList : stuList.filter(s => s.class === filterVal);
                 
                 sidebar.innerHTML = targetList.map((st) => {
                     const originalIdx = stuList.indexOf(st);
-                    const isPending = Object.values(st.results).some(r => r.score === "보류");
+                    const isPending = st.results && Object.values(st.results).some(r => r.score === "보류");
+                    const isSelected = (currentViewSIdx === originalIdx);
                     let badgeHtml = `<span class="px-2 py-0.5 bg-surface-100 text-stone text-[11px] rounded font-bold border border-line">대기</span>`;
-                    if (Object.keys(st.results).length > 0) {
+                    if (st.results && Object.keys(st.results).length > 0) {
                         if (isPending) {
                             badgeHtml = `<span class="px-2 py-0.5 bg-[#F04A4A]/10 text-[#F04A4A] border border-[#F04A4A]/30 text-[11px] rounded font-bold">보류</span>`;
                         } else {
@@ -2352,47 +2372,76 @@
                         }
                     }
                     return `
-                        <div class="student-item flex justify-between items-center px-3.5 py-2.5 bg-surface-0 border border-line rounded-lg hover:bg-surface-50 cursor-pointer transition-colors" onclick="viewSDetail(${originalIdx})">
-                            <span class="font-bold text-text-main text-[13px]">${st.name}</span>
+                        <div data-sidx="${originalIdx}" class="student-item flex justify-between items-center px-3.5 py-2.5 rounded-lg border border-line cursor-pointer ${isSelected ? 'bg-brand-600 text-white font-bold' : 'bg-surface-0 hover:bg-surface-50 text-text-main font-semibold'}" onclick="viewSDetail(${originalIdx})">
+                            <span class="font-bold text-[13px]">${st.name}</span>
                             ${badgeHtml}
                         </div>
                     `;
                 }).join(''); 
+                
+                if (currentViewSIdx !== null && currentViewSIdx < stuList.length) {
+                    viewSDetail(currentViewSIdx, true);
+                } else if (targetList.length > 0) {
+                    viewSDetail(stuList.indexOf(targetList[0]), true);
+                }
             }
         }
 
-        function viewQDetail(qIdx) {
+        function viewQDetail(qIdx, forceRender = false) {
             viewQIdx = qIdx; 
             const q = qData[qIdx];
             if (!q) return;
             
-            document.querySelectorAll('.question-item').forEach((el, i) => { 
-                if(i === qIdx) {
-                    el.classList.remove('bg-surface-0', 'text-text-main');
-                    el.classList.add('bg-brand-600', 'text-white');
+            document.querySelectorAll('.question-item').forEach((el) => { 
+                const elIdx = parseInt(el.getAttribute('data-qidx'));
+                if (elIdx === qIdx) {
+                    el.className = 'question-item px-3.5 py-2.5 rounded-lg border border-line cursor-pointer text-[13px] bg-brand-600 text-white font-bold';
                 } else {
-                    el.classList.remove('bg-brand-600', 'text-white');
-                    el.classList.add('bg-surface-0', 'text-text-main');
+                    el.className = 'question-item px-3.5 py-2.5 rounded-lg border border-line cursor-pointer text-[13px] bg-surface-0 hover:bg-surface-50 text-text-main font-semibold';
                 }
             });
-            document.getElementById('q-detail-title').innerText = `${q.title} 상세 결과`;
+
+            const titleEl = document.getElementById('q-detail-title');
+            if (titleEl) titleEl.innerText = `${q.title} 상세 결과`;
             
+            renderQFilterButtons(qIdx);
+            filterQDetail(currentQClassFilter, qIdx);
+        }
+
+        function renderQFilterButtons(qIdx) {
             const classes = [...new Set(stuList.map(s => s.class))];
-            document.getElementById('q-filter-area').innerHTML = classes.map(c => `
-                <button class="px-2.5 py-1 bg-surface-100 hover:bg-surface-200 text-stone rounded-md text-[12px] font-bold border border-line cursor-pointer" onclick="filterQDetail('${c}', ${qIdx})">${c}</button>
-            `).join('') + `
-                <button class="px-2.5 py-1 bg-brand-600 text-white rounded-md text-[12px] font-bold cursor-pointer" onclick="filterQDetail('전체', ${qIdx})">전체</button>
+            const filterArea = document.getElementById('q-filter-area');
+            if (!filterArea) return;
+
+            const allBtn = `
+                <button class="px-2.5 py-1 rounded-md text-[12px] font-bold cursor-pointer ${currentQClassFilter === '전체' ? 'bg-brand-600 text-white' : 'bg-surface-100 hover:bg-surface-200 text-stone border border-line'}" onclick="setQClassFilter('전체', ${qIdx})">전체</button>
             `;
-            filterQDetail('전체', qIdx);
+            const classBtns = classes.map(c => `
+                <button class="px-2.5 py-1 rounded-md text-[12px] font-bold cursor-pointer ${currentQClassFilter === c ? 'bg-brand-600 text-white' : 'bg-surface-100 hover:bg-surface-200 text-stone border border-line'}" onclick="setQClassFilter('${c}', ${qIdx})">${c}</button>
+            `).join('');
+
+            filterArea.innerHTML = allBtn + classBtns;
+        }
+
+        function setQClassFilter(className, qIdx) {
+            currentQClassFilter = className;
+            renderQFilterButtons(qIdx);
+            filterQDetail(className, qIdx);
         }
 
         function filterQDetail(className, qIdx) {
             const listDiv = document.getElementById('q-detail-content');
+            if (!listDiv) return;
             const targetList = (className === '전체') ? stuList : stuList.filter(s => s.class === className);
             
-            listDiv.innerHTML = targetList.map((st) => {
+            if (targetList.length === 0) {
+                listDiv.innerHTML = `<div class="text-stone p-6 text-center font-bold text-[13px]">해당 조건의 학생이 없습니다.</div>`;
+                return;
+            }
+
+            const cardsHtml = targetList.map((st) => {
                 const stIdx = stuList.indexOf(st); 
-                const res = st.results[qIdx];
+                const res = st.results ? st.results[qIdx] : null;
                 if (!res) {
                     return `
                         <div class="bg-surface-0 p-4 rounded-xl border border-line flex justify-between items-center">
@@ -2415,7 +2464,7 @@
                             <h3 class="font-bold text-[14px] text-text-main flex items-center gap-2">
                                 <span>${st.name}</span>
                             </h3>
-                            <span class="text-[12px] text-stone font-semibold">만점: ${qData[qIdx].max_score}점</span>
+                            <span class="text-[12px] text-stone font-semibold">만점: ${qData[qIdx] ? qData[qIdx].max_score : 0}점</span>
                         </div>
                         <div class="bg-surface-50 rounded-lg p-3 text-center mb-3 border border-dashed border-line flex justify-center">
                             ${imgTag}
