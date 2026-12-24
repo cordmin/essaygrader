@@ -2,22 +2,27 @@
 AI 채점 프롬프트 템플릿 모듈 (교사 채점 기준 및 인정 답안 최우선 적용)
 """
 
-def build_grading_prompt(rubric: dict) -> str:
-    """루브릭 및 채점 기준 데이터를 결합하여 Gemini 채점 프롬프트 생성"""
-    rules_data = rubric.get('rules', [])
-    if isinstance(rules_data, list):
-        filtered_rules = [r.strip() for r in rules_data if r and isinstance(r, str) and r.strip()]
-        if filtered_rules:
-            teacher_rules = "\n".join([f"{i+1}. {r}" for i, r in enumerate(filtered_rules)])
-        else:
-            teacher_rules = "별도 특별 지침 없음 (모범 답안 및 배점 기준으로 평가)"
-    elif isinstance(rules_data, str) and rules_data.strip():
-        teacher_rules = rules_data.strip()
-    else:
-        teacher_rules = "별도 특별 지침 없음 (모범 답안 및 배점 기준으로 평가)"
+def _teacher_rules(rubric: dict) -> str:
+    rules = rubric.get('rules') or []
+    if isinstance(rules, str):
+        rules = [rules] if rules.strip() else []
+    rules = [r.strip() for r in rules if isinstance(r, str) and r.strip()]
+    return "\n".join(f"{i}. {r}" for i, r in enumerate(rules, 1)) or "별도 특별 지침 없음 (모범 답안 및 배점 기준으로 평가)"
+
+
+def build_grading_prompt(rubrics: list) -> str:
+    """한 학생이 푼 문항들의 채점 기준을 묶어 지시문 하나로 만든다. rubrics 순서 = 답안 그림 순서"""
+    questions = "\n\n".join(f"""──────── [그림 {i}] 의 문항 ────────
+■ 문항 배점 (만점): {rubric.get('max_score', 0)}점
+■ 모범 답안: 
+{rubric.get('model') or '없음'}
+
+■ ⭐ [핵심 지침] 교사의 채점 기준 및 인정 답안:
+{_teacher_rules(rubric)}""" for i, rubric in enumerate(rubrics, 1))
 
     prompt = f"""당신은 한국의 중·고등학교 서술형 정기고사 답안을 공정하고 엄격하게 채점하는 전문 수석 채점관입니다.
-제공된 학생 답안 이미지를 초정밀 판독하고, 아래의 [최상위 평가 규정]에 따라 점수를 산출하여 반드시 순수 JSON으로만 출력하십시오.
+한 학생이 쓴 답안 이미지 {len(rubrics)}장(문항마다 1장)을 초정밀 판독하고, 아래의 [최상위 평가 규정]에 따라 문항마다 따로 점수를 산출하여 반드시 순수 JSON으로만 출력하십시오.
+각 그림은 같은 번호의 문항 기준으로만 채점하고, 다른 그림의 내용이나 점수에 영향을 받지 마십시오.
 
 ══════════════════════════════════════════════════════════════════════
 ⭐ [최상위 절대 평가 규정: 교사의 채점 기준 및 인정 답안 절대 준수] ⭐
@@ -39,27 +44,32 @@ def build_grading_prompt(rubric: dict) -> str:
    - 취소선 여부가 불분명하여 육안 확인이 필요한 경우에만 '애매한단어' 배열에 기록하십시오.
 3. [단위 및 오개념 정밀 검증]:
    - 정량적 수치 문제에서 단위 누락/오기, 과학/인문학적 핵심 오개념은 감점 요소로 정밀 반영하십시오.
+4. [수식 표기]:
+   - 분수·근호·지수처럼 한 줄 글자로 옮기기 어려운 수식만 $ 기호 사이에 LaTeX로 적습니다. 예: $\\\\frac{{1}}{{2}}$ (JSON이므로 역슬래시는 두 번 씁니다)
+5. [점수 범위]:
+   - 최종점수는 0점 이상, 그 문항의 배점 이하의 정수입니다.
 
 ══════════════════════════════════════════════════════════════════════
 📋 [문항 채점 기준 정보]
 ══════════════════════════════════════════════════════════════════════
-■ 문항 배점 (만점): {rubric.get('max_score', 0)}점
-■ 모범 답안: 
-{rubric.get('model', '없음')}
-
-■ ⭐ [핵심 지침] 교사의 채점 기준 및 인정 답안:
-{teacher_rules}
+{questions}
 
 ══════════════════════════════════════════════════════════════════════
 [필수 출력 JSON 형식]
 ══════════════════════════════════════════════════════════════════════
 반드시 마크다운 백틱 없이 순수한 JSON 포맷으로만 응답하십시오 (평가분석은 30자 내외로 교사의 기준에 근거하여 작성):
 {{
-  "ocr_text": "학생 손글씨 추출 내용",
-  "평가분석": "채점 사유 요약",
-  "오답단어": [],
-  "애매한단어": [],
-  "최종점수": 10
+  "답안": [
+    {{
+      "번호": 1,
+      "ocr_text": "학생 손글씨 추출 내용",
+      "평가분석": "채점 사유 요약",
+      "오답단어": [],
+      "애매한단어": [],
+      "최종점수": 10
+    }}
+  ]
 }}
+"답안" 배열에는 그림 1부터 {len(rubrics)}까지 빠짐없이 순서대로 {len(rubrics)}개를 담으십시오.
 """
     return prompt

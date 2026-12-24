@@ -1,54 +1,54 @@
 """
-AI 서술형 채점 프로그램 메인 애플리케이션 (Flask + PyWebView)
+AI 서논술형 채점 프로그램 메인 애플리케이션 (Flask + PyWebView)
 """
 
-import sys
-import os
+import ctypes
 import io
 import json
-import uuid
 import logging
+import os
+import sys
 import threading
-import time
 import webbrowser
-from flask import Flask, request, jsonify, render_template, send_file
+
 import webview
+from flask import Flask, abort, jsonify, render_template, request, send_file, send_from_directory
+from werkzeug.serving import make_server
 
 from grader_pipeline import DoveGreyGrader
-from services.config_manager import ConfigManager
-from services.pdf_service import PdfService
+from services import ai_cli, updater, work_file
+from services.config_manager import ConfigManager, prepare_data_dir
 from services.excel_exporter import generate_styled_excel
+from services.pdf_service import PdfService
+from version import APP_VERSION
 
 # 표준 로깅 설정
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-# 경로 결정 (exe 번들 실행 vs .py 스크립트 실행)
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-    TEMPLATE_DIR = os.path.join(sys._MEIPASS, 'templates')
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    TEMPLATE_DIR = os.path.join(BASE_DIR, 'templates')
-
-STATIC_DIR = os.path.join(BASE_DIR, 'static')
-UPLOAD_FOLDER = os.path.join(STATIC_DIR, 'uploads')
-CONFIG_FILE = os.path.join(BASE_DIR, 'config.json')
-AUTOSAVE_FILE = os.path.join(BASE_DIR, 'temp_autosave.json')
+# 경로 결정 (exe 번들 실행 vs .py 스크립트 실행). 프로그램 폴더는 읽기만 하고, 쓰는 것은 모두 DATA_DIR 에 둔다.
+APP_DIR = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
+BUNDLE_DIR = getattr(sys, '_MEIPASS', APP_DIR)
+DATA_DIR = prepare_data_dir(APP_DIR)
 
 # 서비스 인스턴스 초기화
-config_mgr = ConfigManager(CONFIG_FILE, AUTOSAVE_FILE)
-pdf_service = PdfService(UPLOAD_FOLDER)
+config_mgr = ConfigManager(os.path.join(DATA_DIR, 'config.json'), os.path.join(DATA_DIR, 'temp_autosave.json'))
+pdf_service = PdfService(os.path.join(DATA_DIR, 'uploads'))
 
 initial_config = config_mgr.load_config()
-grader = DoveGreyGrader(
-    api_keys=initial_config.get("api_keys", []),
-    model_name=initial_config.get("current_model", initial_config.get("model_name", "gemini-3.5-flash-lite")),
-    rpm_per_key=initial_config.get("rpm_per_key", 15)
-)
+grader = DoveGreyGrader(initial_config['ai_provider'], initial_config['ai_models'], initial_config['ai_effort'])
 
 # Flask 앱 인스턴스
-app = Flask(__name__, static_folder=STATIC_DIR, template_folder=TEMPLATE_DIR)
+app = Flask(__name__, static_folder=os.path.join(BUNDLE_DIR, 'static'),
+            template_folder=os.path.join(BUNDLE_DIR, 'templates'))
+
+
+@app.before_request
+def only_this_window():
+    """다른 웹페이지가 이 프로그램의 주소로 요청을 보내 답안을 보거나 설정을 바꾸는 것을 막는다"""
+    here = request.host_url.rstrip('/')
+    if request.host.split(':')[0] not in ('127.0.0.1', 'localhost') or request.headers.get('Origin', here) != here:
+        abort(403)
 
 
 # ── [라우터] 기본 페이지 ──────────────────────────────────────────────
@@ -62,165 +62,6 @@ def ref_guide():
     return render_template('ref_guide.html')
 
 
-MIN_WIDTH = 1270
-MIN_HEIGHT = 800
-
-ref_window = None
-window = None
-allow_exit = False
-is_window_maximized = False
-
-class AppApi:
-    def exit_app(self):
-        global allow_exit
-        allow_exit = True
-        if window:
-            window.destroy()
-
-    def minimize(self):
-        try:
-            if window:
-                window.minimize()
-        except Exception:
-            pass
-
-    def toggle_maximize(self):
-        global window, is_window_maximized
-        try:
-            if window:
-                if is_window_maximized:
-                    window.restore()
-                    is_window_maximized = False
-                else:
-                    window.maximize()
-                    is_window_maximized = True
-        except Exception as e:
-            logger.error(f"toggle_maximize error: {e}")
-
-    def resize_to(self, width, height):
-        """프레임리스 창의 우측·하단 드래그 리사이즈 (최소 크기 보장)"""
-        try:
-            if window:
-                window.resize(max(MIN_WIDTH, int(width)), max(MIN_HEIGHT, int(height)))
-            return {"status": "ok"}
-        except Exception as e:
-            logger.error(f"창 크기 조절 실패: {e}")
-            return {"status": "error", "message": str(e)}
-
-    def open_ref_window(self):
-        global ref_window
-        try:
-            if ref_window:
-                try:
-                    ref_window.show()
-                    ref_window.restore()
-                    return
-                except Exception:
-                    ref_window = None
-            ref_window = webview.create_window(
-                title="참고 기준",
-                url="http://127.0.0.1:5000/ref_guide",
-                width=620,
-                height=700,
-                min_size=(450, 400),
-                frameless=True,
-                easy_drag=False,
-                resizable=True,
-                js_api=app_api
-            )
-        except Exception as e:
-            logger.error(f"참고 기준 윈도우 생성 실패: {e}")
-
-    def close_ref_window(self):
-        global ref_window
-        try:
-            if ref_window:
-                ref_window.destroy()
-                ref_window = None
-        except Exception:
-            ref_window = None
-
-    def open_external_url(self, url: str = "https://dorms.school"):
-        try:
-            webbrowser.open(url)
-            return {"status": "ok"}
-        except Exception as e:
-            logger.error(f"외부 URL 열기 실패: {e}")
-            return {"status": "error", "message": str(e)}
-
-app_api = AppApi()
-
-
-@app.route('/api/open_ref_window', methods=['POST', 'GET'])
-def api_open_ref_window():
-    global ref_window
-    try:
-        if ref_window:
-            try:
-                ref_window.show()
-                ref_window.restore()
-                return jsonify({"status": "focused"})
-            except Exception:
-                ref_window = None
-
-        ref_window = webview.create_window(
-            title="참고 기준",
-            url="http://127.0.0.1:5000/ref_guide",
-            width=620,
-            height=700,
-            min_size=(450, 400),
-            frameless=True,
-            easy_drag=False,
-            resizable=True,
-            js_api=app_api
-        )
-        return jsonify({"status": "opened"})
-    except Exception as e:
-        logger.error(f"참고 기준 윈도우 생성 실패: {e}")
-        return jsonify({"status": "error", "message": str(e)})
-
-
-@app.route('/api/close_ref_window', methods=['POST', 'GET'])
-def api_close_ref_window():
-    global ref_window
-    try:
-        if ref_window:
-            ref_window.destroy()
-            ref_window = None
-        return jsonify({"status": "closed"})
-    except Exception as e:
-        logger.error(f"참고 기준 윈도우 닫기 실패: {e}")
-        return jsonify({"status": "error", "message": str(e)})
-
-
-@app.route('/api/toggle_maximize', methods=['POST', 'GET'])
-def api_toggle_maximize():
-    global window, is_window_maximized
-    try:
-        if window:
-            if is_window_maximized:
-                window.restore()
-                is_window_maximized = False
-            else:
-                window.maximize()
-                is_window_maximized = True
-        return jsonify({"status": "ok", "maximized": is_window_maximized})
-    except Exception as e:
-        logger.error(f"toggle_maximize 실패: {e}")
-        return jsonify({"status": "error", "message": str(e)})
-
-
-@app.route('/api/open_external_url', methods=['POST', 'GET'])
-def api_open_external_url():
-    url = (request.json or {}).get('url', 'https://dorms.school') if request.is_json else 'https://dorms.school'
-    try:
-        webbrowser.open(url)
-        return jsonify({"status": "ok"})
-    except Exception as e:
-        logger.error(f"외부 URL 열기 실패: {e}")
-        return jsonify({"status": "error", "message": str(e)})
-
-
 # ── [라우터] 자동 임시 저장 ──────────────────────────────────────────
 @app.route('/api/autosave', methods=['POST'])
 def autosave():
@@ -229,129 +70,163 @@ def autosave():
 
 @app.route('/api/get_autosave', methods=['GET'])
 def get_autosave():
-    return jsonify(config_mgr.load_autosave())
+    data = config_mgr.load_autosave()
+    if work_file.absorb_images(data.get('stuList') or [], pdf_service):
+        config_mgr.save_autosave(data)
+    return jsonify(data)
 
-@app.route('/api/clear_autosave', methods=['POST'])
-def clear_autosave():
-    if os.path.exists(AUTOSAVE_FILE):
-        try:
-            os.remove(AUTOSAVE_FILE)
-        except Exception as e:
-            logger.warning(f"임시저장 파일 삭제 실패: {e}")
+
+# ── [라우터] 작업 파일 저장·열기 ─────────────────────────────────────
+@app.route('/api/pack', methods=['POST'])
+def pack_work():
+    try:
+        data = json.dumps(work_file.pack(request.json, pdf_service), ensure_ascii=False)
+        return send_file(io.BytesIO(data.encode('utf-8')), mimetype='application/json')
+    except Exception as e:
+        logger.error(f"작업 파일 만들기 실패: {e}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/unpack', methods=['POST'])
+def unpack_work():
+    try:
+        return jsonify(work_file.unpack(json.loads(request.get_data().decode('utf-8-sig')), pdf_service))
+    except Exception as e:
+        logger.error(f"작업 파일 열기 실패: {e}")
+        return jsonify({"error": "이 프로그램에서 저장한 파일이 아니거나 파일이 상했습니다."}), 400
+
+
+# ── [라우터] 환경 설정과 AI 연결 ─────────────────────────────────────
+@app.route('/api/get_config', methods=['GET'])
+def get_config():
+    return jsonify({**config_mgr.load_config(), "app_version": APP_VERSION})
+
+@app.route('/api/set_ui', methods=['POST'])
+def set_ui():
+    config_mgr.save_ui(request.json)
+    return jsonify({"status": "success"})
+
+@app.route('/api/set_ai', methods=['POST'])
+def set_ai():
+    data = request.json
+    if data['ai_provider'] not in ai_cli.TOOLS or data['ai_effort'] not in ai_cli.EFFORTS:
+        return jsonify({"error": "알 수 없는 AI 설정"}), 400
+    config = config_mgr.load_config()
+    config['ai_provider'], config['ai_effort'] = data['ai_provider'], data['ai_effort']
+    config['ai_models'] = {**config['ai_models'], **data['ai_models']}
+    if not config_mgr.save_config(config):
+        return jsonify({"error": "설정 파일에 쓰지 못했습니다."}), 500
+    grader.provider, grader.ai_models, grader.ai_effort = config['ai_provider'], config['ai_models'], config['ai_effort']
     return jsonify({"status": "success"})
 
 
-# ── [라우터] 환경 설정 및 API 키 ─────────────────────────────────────
-@app.route('/api/get_config', methods=['GET'])
-def get_config():
-    return jsonify(config_mgr.load_config())
+@app.route('/api/ai_status/<provider>', methods=['GET'])
+def ai_status(provider):
+    if provider not in ai_cli.TOOLS:
+        return jsonify({"error": "알 수 없는 AI 종류"}), 404
+    return jsonify(ai_cli.get_status(provider))
 
-@app.route('/api/set_model_and_keys', methods=['POST'])
-def set_model_and_keys():
+@app.route('/api/ai_usage/<provider>', methods=['GET'])
+def ai_usage(provider):
     try:
-        data = request.json or {}
-        current_config = config_mgr.load_config()
-
-        model = data.get('model_name') or data.get('current_model') or current_config.get('current_model', 'gemini-3.5-flash-lite')
-        current_config['current_model'] = model
-        current_config['model_name'] = model
-        current_config['api_keys'] = data.get('api_keys', current_config.get('api_keys', []))
-        current_config['custom_models'] = data.get('custom_models', current_config.get('custom_models', []))
-        current_config['rpm_per_key'] = max(1, int(data.get('rpm_per_key', current_config.get('rpm_per_key', 15)) or 15))
-
-        config_mgr.save_config(current_config)
-
-        grader.model_name = model
-        grader.update_keys(current_config['api_keys'])
-        grader.set_rpm_per_key(current_config['rpm_per_key'])
-
-        return jsonify({"status": "success", "config": current_config})
+        return jsonify({"rows": ai_cli.get_usage(provider)})
     except Exception as e:
-        logger.error(f"설정 저장 실패: {e}")
+        logger.warning(f"[AI 연결] {provider} 사용량 확인 실패: {e}")
+        return jsonify({"error": "사용량을 읽지 못했습니다."}), 502
+
+@app.route('/api/ai_install/<provider>', methods=['POST'])
+def ai_install(provider):
+    if provider not in ai_cli.TOOLS:
+        return jsonify({"error": "알 수 없는 AI 종류"}), 404
+    try:
+        ai_cli.open_install(provider)
+        return jsonify({"status": "success"})
+    except OSError as e:
+        logger.error(f"설치 창 열기 실패: {e}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/ai_login/<provider>', methods=['POST'])
+def ai_login(provider):
+    if provider not in ai_cli.TOOLS:
+        return jsonify({"error": "알 수 없는 AI 종류"}), 404
+    try:
+        ai_cli.open_login(provider)
+        return jsonify({"status": "success"})
+    except Exception as e:
+        logger.error(f"로그인 창 열기 실패: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
-# ── [라우터] PDF 업로드 및 변환 ──────────────────────────────────────
+# ── [라우터] 답안지 ──────────────────────────────────────────────────
 @app.route('/api/upload_pdf', methods=['POST'])
 def upload_pdf():
-    if 'file' not in request.files:
-        return jsonify({"error": "업로드된 파일이 없습니다."}), 400
-
-    file = request.files['file']
-    if not file.filename.lower().endswith('.pdf'):
+    file = request.files.get('file')
+    if not file or not file.filename.lower().endswith('.pdf'):
         return jsonify({"error": "PDF 파일만 업로드할 수 있습니다."}), 400
-
     try:
-        students = pdf_service.process_pdf(file)
-        # 이전 임시 캐시 이미지 정리
-        pdf_service.cleanup_old_uploads()
-        return jsonify({"files": [{"id": s["page"], "filename": s["filename"]} for s in students]})
+        files = pdf_service.process_pdf(file.read())
+        pdf_service.clear(keep=work_file.used_files(files, pdf_service))
+        return jsonify({"files": files})
     except Exception as e:
         logger.error(f"PDF 처리 실패: {e}")
+        return jsonify({"error": f"PDF를 읽지 못했습니다: {e}"}), 500
+
+@app.route('/api/delete_uploads', methods=['POST'])
+def delete_uploads():
+    """보관 중인 답안지와 자동 저장을 모두 지운다"""
+    try:
+        pdf_service.clear()
+        config_mgr.save_autosave({})
+        return jsonify({"status": "success"})
+    except Exception as e:
+        logger.error(f"답안지 삭제 실패: {e}")
         return jsonify({"error": str(e)}), 500
 
+@app.route('/uploads/<name>')
+def uploaded_page(name):
+    return send_from_directory(pdf_service.upload_dir, name)
 
-# ── [라우터] AI 서술형 채점 ──────────────────────────────────────────
-@app.route('/api/grade_cropped', methods=['POST'])
-def grade_cropped():
-    file = request.files.get('file')
-    rubric_json = request.form.get('rubric')
-
-    if not file or not rubric_json:
-        return jsonify({
-            "score": "오류",
-            "reason": "답안 이미지 또는 채점 기준 데이터가 전달되지 않았습니다.",
-            "ocr_text": "",
-            "wrong": [],
-            "ambiguous": []
-        })
-
+@app.route('/crop/<name>')
+def crop_image(name):
+    """결과 화면에 보여 줄 문항 영역 그림. sharp=1 이면 크게 볼 때 쓰는 선명한 그림"""
     try:
-        target_rubric = json.loads(rubric_json)
-    except Exception as e:
-        return jsonify({
-            "score": "오류",
-            "reason": f"채점 기준 JSON 파싱 실패: {e}",
-            "ocr_text": "",
-            "wrong": [],
-            "ambiguous": []
-        })
+        box = {k: request.args.get(k, type=float) for k in ('x', 'y', 'width', 'height')}
+        image = pdf_service.crops(name, [box], sharp='sharp' in request.args)[0]
+    except (OSError, ValueError, TypeError) as e:
+        logger.warning(f"답안 그림 만들기 실패 ({name}): {e}")
+        abort(404)
+    buf = io.BytesIO()
+    image.save(buf, 'JPEG', quality=88)
+    buf.seek(0)
+    return send_file(buf, mimetype='image/jpeg', max_age=3600)
 
-    temp_path = os.path.join(UPLOAD_FOLDER, f"temp_{uuid.uuid4().hex}.png")
-    file.save(temp_path)
 
+# ── [라우터] AI 서논술형 채점 ──────────────────────────────────────────
+@app.route('/api/grade', methods=['POST'])
+def grade():
+    """한 학생의 문항들을 한 번에 채점한다. {filename, questions: [문항, ...]} → {results: [...]} 또는 {stop, reason}"""
+    data = request.json
     try:
-        result = grader.run_pipeline(temp_path, rubric=target_rubric)
-        return jsonify(result)
+        questions = data['questions']
+        images = pdf_service.crops(data['filename'], [q['cropData'] for q in questions])
+        return jsonify({"results": grader.grade(images, questions)})
+    except ai_cli.AiStopError as e:
+        logger.error(f"채점 중단: {e}")
+        return jsonify({"stop": True, "reason": str(e)})
+    except FileNotFoundError:
+        return jsonify({"stop": True, "reason": "답안지 그림을 찾을 수 없습니다. 답안을 다시 불러와 주세요."})
     except Exception as e:
-        logger.error(f"채점 실행 중 서버 에러: {e}")
-        return jsonify({
-            "score": "오류",
-            "reason": f"서버 내부 에러: {e}",
-            "ocr_text": "",
-            "wrong": [],
-            "ambiguous": []
-        })
-    finally:
-        if os.path.exists(temp_path):
-            try:
-                os.remove(temp_path)
-            except Exception:
-                pass
+        logger.exception("채점 실행 중 오류")
+        return jsonify({"error": str(e)}), 500
 
 
 # ── [라우터] Excel 성적표 내보내기 ───────────────────────────────────
 @app.route('/api/export_excel', methods=['POST'])
 def export_excel():
     try:
-        data = request.json
-        if not data:
-            return jsonify({"error": "내보낼 채점 데이터가 없습니다."}), 400
-
-        output = generate_styled_excel(data)
+        output = generate_styled_excel(request.json['rows'], request.json['max_scores'], request.json['images'])
         return send_file(
             output,
-            download_name="서술형_채점결과_통계분석합산.xlsx",
+            download_name="서논술형_채점결과_통계분석합산.xlsx",
             as_attachment=True,
             mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
@@ -360,41 +235,138 @@ def export_excel():
         return jsonify({"error": str(e)}), 500
 
 
-# ── [서버 실행 & 데스크톱 윈도우 라이프사이클] ───────────────────────
-def run_server():
-    app.run(debug=False, port=5000, use_reloader=False, threaded=True)
+# ── [라우터] 업데이트 ────────────────────────────────────────────────
+@app.route('/api/check_update', methods=['GET'])
+def check_update():
+    return jsonify(updater.check_update())
+
+@app.route('/api/install_update', methods=['POST'])
+def install_update():
+    try:
+        updater.install_update(request.json.get('version'))
+        threading.Timer(0.5, app_api.exit_app).start()   # 답을 돌려준 뒤 창을 닫아야 설치가 진행된다
+        return jsonify({"status": "success"})
+    except Exception as e:
+        logger.error(f"업데이트 설치 실패: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+# ── [데스크톱 창] ────────────────────────────────────────────────────
+# 기준 크기 1280x800 의 0.8배. app.js 의 MIN_W/MIN_H 와 맞춘다.
+MIN_SIZE = (1024, 640)
+
+
+class AppApi:
+    """화면(app.js)이 부르는 창 제어. 테두리 없는 창이라 제목 줄과 크기 조절을 직접 만든다."""
+
+    def __init__(self):
+        self._win = None
+        self._maximized = False
+        self._normal_bounds = None   # 최대화 직전 위치·크기
+        self._allow_exit = False
+
+    def minimize(self):
+        self._win.minimize()
+
+    def is_maximized(self):
+        return self._maximized
+
+    def toggle_maximize(self):
+        if self._maximized:
+            self._apply_bounds(*self._normal_bounds)
+        else:
+            self._normal_bounds = (self._win.x, self._win.y, self._win.width, self._win.height)
+            self._apply_bounds(*self._work_area())
+        self._maximized = not self._maximized
+        self._sync_maximize_button()
+
+    def _sync_maximize_button(self):
+        self._win.evaluate_js(f"window.setMaximized && setMaximized({json.dumps(self._maximized)})")
+
+    # 테두리 없는 창은 윈도우 최대화를 쓰면 작업 표시줄까지 덮는다. 작업 표시줄을 뺀 크기로 직접 맞춘다.
+    def _work_area(self):
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [('cbSize', ctypes.c_ulong), ('rcMonitor', ctypes.c_long * 4),
+                        ('rcWork', ctypes.c_long * 4), ('dwFlags', ctypes.c_ulong)]
+        user32 = ctypes.windll.user32
+        hwnd = self._win.native.Handle.ToInt32()
+        info = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
+        user32.GetMonitorInfoW(user32.MonitorFromWindow(hwnd, 2), ctypes.byref(info))
+        scale = user32.GetDpiForWindow(hwnd) / 96
+        left, top, right, bottom = info.rcWork
+        return left / scale, top / scale, (right - left) / scale, (bottom - top) / scale
+
+    def _apply_bounds(self, x, y, w, h):
+        self._win.move(int(x), int(y))
+        self._win.resize(int(w), int(h))
+
+    def get_bounds(self):
+        return {'x': self._win.x, 'y': self._win.y, 'w': self._win.width, 'h': self._win.height}
+
+    def set_bounds(self, x, y, w, h):
+        self._apply_bounds(max(-50, x), max(0, y), max(MIN_SIZE[0], w), max(MIN_SIZE[1], h))
+        if self._maximized:   # 직접 크기를 바꿨으면 최대화 상태가 아니다
+            self._maximized = False
+            self._sync_maximize_button()
+
+    def _save_bounds(self):
+        x, y, w, h = self._normal_bounds if self._maximized else (
+            self._win.x, self._win.y, self._win.width, self._win.height)
+        if x > -10000:   # 최소화한 채로 닫으면 위치가 -32000 이 된다
+            config_mgr.save_ui({'window': {'x': x, 'y': y, 'w': w, 'h': h, 'maximized': self._maximized}})
+
+    def exit_app(self):
+        self._allow_exit = True
+        try:
+            self._save_bounds()
+        except Exception as e:
+            logger.warning(f"창 크기 저장 실패: {e}")
+        self._win.destroy()
+
+    def _on_closing(self):
+        if not self._allow_exit:
+            # 닫기 처리 중에 화면 답을 기다리면 창이 멈추므로 따로 부른다
+            threading.Thread(target=self._win.evaluate_js, args=("openExitModal()",), daemon=True).start()
+        return self._allow_exit
+
+    def open_external_url(self, url):
+        if not str(url).startswith(('https://', 'mailto:')):
+            raise ValueError(f"열 수 없는 주소: {url}")
+        webbrowser.open(url)
+
+
+app_api = AppApi()
+
+
+def initial_bounds():
+    """지난번 창 위치·크기. 처음이거나 그 모니터가 없으면 기본 크기로 가운데에 연다."""
+    saved = config_mgr.load_config()['ui'].get('window')
+    screens = webview.screens
+    if saved and any(s.x <= saved['x'] + 50 < s.x + s.width and s.y <= saved['y'] + 50 < s.y + s.height for s in screens):
+        return saved
+    main = screens[0]
+    w, h = min(1280, main.width), min(800, main.height)
+    return {'x': main.x + (main.width - w) // 2, 'y': main.y + (main.height - h) // 2, 'w': w, 'h': h, 'maximized': False}
+
 
 if __name__ == '__main__':
-    server_thread = threading.Thread(target=run_server)
-    server_thread.daemon = True
-    server_thread.start()
+    ai_cli.clear_work_root()
+    server = make_server('127.0.0.1', 0, app, threaded=True)   # 0 = 비어 있는 번호를 알아서 고름
+    threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    def on_closing():
-        global allow_exit
-        if allow_exit:
-            return True
+    bounds = initial_bounds()
+    url = f"http://127.0.0.1:{server.server_port}"
+    app_api._win = webview.create_window(
+        title="서논술형 채점", url=url, js_api=app_api,
+        x=bounds['x'], y=bounds['y'], width=bounds['w'], height=bounds['h'],
+        min_size=MIN_SIZE, frameless=True, easy_drag=False)
+    app_api._win.events.closing += app_api._on_closing
 
-        def show_modal():
-            time.sleep(0.1)
-            try:
-                window.evaluate_js("if(typeof openExitModal === 'function') openExitModal();")
-            except Exception:
-                pass
+    def restore_window():
+        # 테두리를 없애면서 창이 조금 줄어들므로, 뜬 뒤에 한 번 더 정확히 맞춘다
+        app_api._win.events.shown.wait()
+        app_api._apply_bounds(bounds['x'], bounds['y'], bounds['w'], bounds['h'])
+        if bounds['maximized']:
+            app_api.toggle_maximize()
 
-        threading.Thread(target=show_modal, daemon=True).start()
-        return False
-
-    window = webview.create_window(
-        title="서술형 채점 프로그램",
-        url="http://127.0.0.1:5000",
-        width=1270,
-        height=800,
-        min_size=(1270, 800),
-        frameless=True,
-        easy_drag=False,
-        resizable=True,
-        js_api=app_api
-    )
-
-    window.events.closing += on_closing
-    webview.start()
+    webview.start(restore_window, icon=os.path.join(BUNDLE_DIR, 'icon.ico'))

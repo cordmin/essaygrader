@@ -7,3 +7,6 @@ temp_autosave.json
 static/uploads/
 .vscode/
 .idea/
+.local/
+config.json
+Output/

@@ -3,302 +3,139 @@
 <head>
     <meta charset="UTF-8">
     <title>참고 기준</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        const ramp = (name, steps) => Object.fromEntries(
-            steps.map(s => [s, `rgb(var(--${name}-${s}) / <alpha-value>)`])
-        );
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: ramp('brand', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
-                        surface: ramp('surface', [0, 50, 100, 200, 300]),
-                        chrome: {
-                            DEFAULT: 'rgb(var(--chrome) / <alpha-value>)',
-                            hover: 'rgb(var(--chrome-hover) / <alpha-value>)',
-                            border: 'rgb(var(--chrome-border) / <alpha-value>)',
-                        },
-                        line: 'rgb(var(--line) / <alpha-value>)',
-                        'text-main': 'rgb(var(--text-main) / <alpha-value>)',
-                        'chrome-text': 'rgb(var(--chrome-text) / <alpha-value>)',
-                        stone: 'rgb(var(--stone) / <alpha-value>)',
-                        pebble: 'rgb(var(--pebble) / <alpha-value>)',
-                        coral: 'rgb(var(--coral) / <alpha-value>)',
-                    },
-                    borderRadius: {
-                        sm: '4px', md: '6px', lg: '8px', xl: '14px', '2xl': '18px', '3xl': '18px',
-                    },
-                    fontFamily: {
-                        sans: ['haffer', 'Inter', 'General Sans', 'Geist', 'Pretendard Variable',
-                               'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui',
-                               'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'sans-serif'],
-                    },
-                }
-            }
-        }
-    </script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-    <style>
-        :root {
-            --brand-50:  240 244 248;
-            --brand-100: 224 232 240;
-            --brand-200: 186 202 220;
-            --brand-300: 140 164 194;
-            --brand-400:  90 120 156;
-            --brand-500:  49  63  82;  /* #313F52 */
-            --brand-600:  30  41  59;  /* #1E293B */
-            --brand-700:  49  63  82;
-            --brand-800:  20  28  41;
-            --brand-900:  15  21  32;
-            --brand-950:  10  15  23;
-
-            --surface-0:   255 255 255;
-            --surface-50:  248 250 252;
-            --surface-100: 241 245 249;
-            --surface-200: 203 213 225;
-            --surface-300: 148 163 184;
-
-            --chrome:            30  41  59;   /* #1E293B 메인 다크 슬레이트 */
-            --chrome-hover:      49  63  82;   /* #313F52 */
-            --chrome-border:     20  28  41;
-            --chrome-text: 255 255 255;
-
-            --line: 203 213 225;
-            --text-main:  30  41  59;   /* #1E293B */
-            --stone:      74  85 101;   /* #4A5565 */
-            --pebble:    148 163 184;
-            --coral: 240  74  74;       /* #F04A4A */
-        }
-
-        body {
-            margin: 0;
-            font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            -webkit-font-smoothing: antialiased;
-            user-select: none;
-            background-color: rgb(var(--chrome));
-            color: rgb(var(--text-main));
-        }
-
-        input, textarea, select, [contenteditable="true"] { user-select: text; }
-        .select-text { user-select: text !important; }
-
-        .sky { background-color: #1E293B; background-image: none; border-bottom: 1px solid #475569; }
-        .pywebview-drag-region { -webkit-app-region: drag; }
-        .pywebview-drag-region button, .pywebview-drag-region a, .pywebview-drag-region input { -webkit-app-region: no-drag; }
-
-        .fld {
-            background-color: #FFFFFF;
-            border: 1px solid rgb(var(--line));
-            border-radius: 8px;
-            color: rgb(var(--text-main));
-            outline: none;
-            transition: all 0.15s ease;
-        }
-        .fld:focus {
-            border-color: rgb(var(--brand-600));
-            background-color: #FFFFFF;
-        }
-
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgb(var(--surface-200)); border-radius: 999px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgb(var(--stone)); }
-    </style>
+    <link rel="icon" href="/static/logo.svg">
+    <script src="/static/vendor/tailwind.min.js"></script>
+    <script src="/static/theme.js"></script>
+    <link rel="stylesheet" href="/static/app.css">
 </head>
-<body class="h-screen flex flex-col bg-chrome text-text-main text-[13.5px] overflow-hidden">
-
-    <!-- ── 커스텀 다크 슬레이트 타이틀바 (메인 프로그램과 100% 동일) ──────── -->
-    <div id="titlebar" class="pywebview-drag-region sky text-chrome-text px-4 py-[8px] flex justify-between items-center text-[13px] flex-shrink-0 z-30 select-none">
-        <span class="font-bold tracking-tight flex items-center gap-2 text-white">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            참고 기준
-        </span>
-        <div class="flex items-center space-x-3">
-            <button onclick="closeWin()" title="닫기" class="w-6 h-6 flex items-center justify-center text-white/80 hover:bg-[#F04A4A] hover:text-white rounded-md cursor-pointer transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            </button>
-        </div>
-    </div>
-
-    <!-- ── 전체 본문 영역 (메인화면과 동일한 p-[13px] bg-chrome) ──────── -->
-    <div class="flex-1 min-h-0 overflow-hidden p-[13px] flex flex-col bg-chrome">
-        
-        <!-- 백색 메인 카드 컨테이너 -->
-        <div class="flex-1 min-h-0 bg-surface-0 rounded-2xl border border-line flex flex-col overflow-hidden">
-            
-            <!-- 서브 툴바 헤더 (과목별 템플릿 타이틀) -->
-            <div class="h-[44px] px-4 bg-surface-50 border-b border-line flex items-center justify-between flex-shrink-0">
-                <div class="flex items-center gap-1.5">
-                    <svg class="w-4 h-4 text-stone" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-                    <h3 class="font-bold text-[13px] text-text-main">과목별 추천 템플릿</h3>
-                </div>
-            </div>
-
-            <!-- 과목 탭 바 (공통/배점, 국어, 영어, 수학, 사회, 과학, 역사) -->
-            <div class="px-3 py-2 bg-surface-50/50 border-b border-line flex items-center gap-1 overflow-x-auto shrink-0 select-none">
-                <button type="button" onclick="filterCategory('common')" class="cat-btn px-2.5 py-1 rounded-lg text-[12px] font-bold transition-all bg-brand-600 text-white cursor-pointer" data-cat="common">공통/배점</button>
-                <button type="button" onclick="filterCategory('korean')" class="cat-btn px-2.5 py-1 rounded-lg text-[12px] font-semibold text-stone hover:text-text-main hover:bg-surface-100 transition-all cursor-pointer" data-cat="korean">국어</button>
-                <button type="button" onclick="filterCategory('english')" class="cat-btn px-2.5 py-1 rounded-lg text-[12px] font-semibold text-stone hover:text-text-main hover:bg-surface-100 transition-all cursor-pointer" data-cat="english">영어</button>
-                <button type="button" onclick="filterCategory('math')" class="cat-btn px-2.5 py-1 rounded-lg text-[12px] font-semibold text-stone hover:text-text-main hover:bg-surface-100 transition-all cursor-pointer" data-cat="math">수학</button>
-                <button type="button" onclick="filterCategory('social')" class="cat-btn px-2.5 py-1 rounded-lg text-[12px] font-semibold text-stone hover:text-text-main hover:bg-surface-100 transition-all cursor-pointer" data-cat="social">사회</button>
-                <button type="button" onclick="filterCategory('science')" class="cat-btn px-2.5 py-1 rounded-lg text-[12px] font-semibold text-stone hover:text-text-main hover:bg-surface-100 transition-all cursor-pointer" data-cat="science">과학</button>
-                <button type="button" onclick="filterCategory('history')" class="cat-btn px-2.5 py-1 rounded-lg text-[12px] font-semibold text-stone hover:text-text-main hover:bg-surface-100 transition-all cursor-pointer" data-cat="history">역사</button>
-            </div>
-
-            <!-- 템플릿 목록 스크롤 영역 -->
-            <div id="template-list" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2 bg-surface-50/20"></div>
-        </div>
-    </div>
-
-    <!-- 토스트 알림 메시지 -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-brand-600 text-white px-3.5 py-1.5 rounded-lg text-[12px] font-bold shadow-sm opacity-0 transition-opacity pointer-events-none z-50">
-        채점 기준에 추가되었습니다!
-    </div>
-
+<body class="h-screen !bg-white flex flex-col overflow-hidden text-text-main text-[13px]">
+    <div class="toolbar justify-center !px-0"><div id="subjects" class="view-toggle whitespace-nowrap"></div></div>
+    <div id="list" class="flex-1 min-h-0 px-4 pt-4 grid grid-rows-5 gap-1.5"></div>
+    <div id="pager" class="h-[50px] shrink-0 flex items-center justify-center gap-1"></div>
     <script>
-        const REF_TEMPLATES = [
-            // 공통 / 배점
-            { cat: 'common', tag: '공통', badge: '부분점수', color: 'blue', text: '이 문항은 부분 점수 없음. 부여 가능한 점수는 오직 0점, 10점 두 가지 뿐.' },
-            { cat: 'common', tag: '공통', badge: '균등배점', color: 'blue', text: '필수 서술 조건 1개 충족당 2점씩 단계별 합산 부여.' },
-            { cat: 'common', tag: '공통', badge: '기본점수', color: 'blue', text: '답안 서술 시도 및 핵심 개념의 타당한 언급이 있을 경우 기본점수 1점 부여.' },
-            { cat: 'common', tag: '공통', badge: '감점방지', color: 'amber', text: '맞춤법, 띄어쓰기, 문맥의 어색함을 이유로 감점 절대 금지. 핵심 개념 충족 시 만점 부여.' },
-            { cat: 'common', tag: '공통', badge: '분량무관', color: 'amber', text: '문장의 어절 수나 분량과 무관하게 핵심 필수 요소만 포함되어 있으면 만점.' },
-            { cat: 'common', tag: '공통', badge: '필수조건', color: 'emerald', text: '(조건 A)와 (조건 B)를 모두 서술해야 10점, 둘 중 하나라도 누락되면 0점 처리.' },
+        // 과목별 예시. [추가]를 누르면 지금 문항에 들어간다. ○○는 선생님이 문항에 맞게 바꿀 곳이고, 남아 있으면 채점을 시작하지 않는다.
+        // AI는 답안 그림·모범 답안·이 기준만 본다. 문제나 자료를 봐야 아는 것은 ○○에 내용을 적게 한다.
+        const REFS = {
+            공통: [
+                ['부분 점수 없음', '부분 점수는 없다. 모두 맞으면 만점, 하나라도 틀리거나 빠지면 0점.'],
+                ['내용마다 점수', '꼭 들어갈 내용은 ① ○○ ② ○○ ③ ○○이다. 맞게 쓴 내용 하나마다 ○○점씩 준다.'],
+                ['단계별 점수', '○○까지 쓰면 만점, ○○만 쓰면 ○○점, 둘 다 없으면 0점.'],
+                ['꼭 쓸 낱말', '‘○○’, ‘○○’을 모두 써야 한다. 빠진 낱말 하나마다 1점 감점.'],
+                ['비슷한 말 인정', '‘○○’, ‘○○’처럼 뜻이 같은 말로 써도 정답으로 인정한다.'],
+                ['맞춤법', '맞춤법이나 띄어쓰기가 틀려도 뜻을 알아볼 수 있으면 감점하지 않는다.'],
+                ['짧은 답', '짧게 써도 필요한 내용이 다 있으면 만점.'],
+                ['덧붙인 내용', '문제와 관계없는 내용을 덧붙여도, 맞는 내용과 어긋나지 않으면 감점하지 않는다.'],
+                ['답을 여러 개 씀', '답을 하나만 써야 한다. 여러 개를 썼는데 틀린 답이 섞여 있으면 0점.'],
+                ['앞뒤가 다름', '맞는 내용을 썼어도 그와 반대되는 내용을 함께 썼으면 2점 감점.'],
+                ['되풀이한 잘못', '같은 잘못을 여러 번 했으면 한 번만 감점한다.'],
+                ['알아보기 어려운 글씨', '알아보기 어려운 글씨는 짐작해서 맞게 고쳐 읽지 말고, 애매한 단어로 표시한다.']
+            ],
+            국어: [
+                ['주제', '주제를 ‘○○’과 비슷한 뜻으로 썼으면 표현이 달라도 인정한다.'],
+                ['근거 들기', '본문의 ‘○○’ 부분을 근거로 들어야 만점. 근거 없이 생각만 썼으면 배점의 절반(소수점은 버림).'],
+                ['표현 방법과 효과', '표현 방법(○○)과 그 효과(○○)를 모두 써야 만점. 하나만 맞으면 배점의 절반(소수점은 버림).'],
+                ['낱말에 담긴 뜻', '‘○○’에 담긴 뜻을 ‘○○’과 비슷하게 풀이했으면 인정한다.'],
+                ['인물의 마음', '인물의 마음(○○)과 그렇게 느낀 까닭(○○)을 모두 써야 만점. 하나만 맞으면 배점의 절반(소수점은 버림).'],
+                ['문장으로 쓰기', '완성된 문장으로 써야 한다. 낱말만 늘어놓았으면 1점 감점.'],
+                ['까닭 쓰기', '‘~ 때문이다’처럼 까닭이 드러나게 끝맺어야 한다. 그렇지 않으면 1점 감점.'],
+                ['바르게 고쳐 쓰기', '틀린 곳(○○)을 찾아 바르게(○○) 고쳐야 만점. 찾기만 했으면 배점의 절반(소수점은 버림).'],
+                ['맞춤법 문항', '맞춤법을 묻는 문항이다. 쓴 글자를 바르게 고쳐 읽지 말고 그대로 본다. 답으로 쓴 낱말의 맞춤법이 한 글자라도 틀리면 0점.']
+            ],
+            영어: [
+                ['철자', '쓴 글자를 바르게 고쳐 읽지 말고 그대로 본다. 철자가 틀린 낱말 하나마다 1점 감점. 같은 낱말을 또 틀린 것은 다시 감점하지 않는다.'],
+                ['문법', '수 일치나 시제가 틀리면 한 곳마다 1점 감점.'],
+                ['꼭 쓸 표현', '‘○○’을 반드시 써야 한다. 쓰지 않으면 2점 감점.'],
+                ['낱말 수', '○○단어 이상 ○○단어 이하로 써야 한다. 벗어나면 1점 감점.'],
+                ['낱말 배열', '주어진 낱말(○○)을 모두 한 번씩 써야 한다. 빠지거나 차례가 틀리면 0점.'],
+                ['대문자·마침표', '문장 첫 대문자나 마침표가 빠진 것은 몇 군데든 모두 합쳐 1점만 감점.'],
+                ['다른 표현 인정', '뜻이 같고 문법에 맞으면 모범 답안과 다른 낱말이나 문장도 만점.'],
+                ['줄여 쓴 말', 'don’t와 do not처럼 줄여 쓴 말과 풀어 쓴 말은 똑같이 인정한다.'],
+                ['우리말 해석', '우리말 해석은 표현이 달라도 뜻이 통하면 인정한다. ‘○○’의 뜻이 빠지면 1점 감점.']
+            ],
+            수학: [
+                ['답만 쓴 경우', '풀이 과정 없이 답만 맞으면 배점의 절반(소수점은 버림)만 준다.'],
+                ['풀이 단계별 점수', '① ○○ 식 세우기 ○○점 ② 식 풀기 ○○점 ③ 답 구하기 ○○점으로 나누어 준다.'],
+                ['계산 실수', '식과 푸는 방법이 맞고 계산만 한 번 틀렸으면 2점만 감점한다. 틀린 값으로 이어서 바르게 푼 뒷부분과 답은 다시 감점하지 않는다.'],
+                ['다른 풀이 인정', '모범 답안과 다른 방법으로 풀었어도 수학적으로 맞으면 만점.'],
+                ['같은 값 인정', '½과 0.5처럼 값이 같으면 모두 정답으로 인정한다.'],
+                ['기약분수', '답을 기약분수로 나타내지 않았으면 1점 감점.'],
+                ['단위', '답에 단위(○○)를 쓰지 않았으면 1점 감점.'],
+                ['까닭 쓰기', '사용한 성질이나 정리(○○)를 까닭으로 써야 한다. 까닭 없이 결과만 썼으면 2점 감점.'],
+                ['그래프', '그래프가 ○○을 지나고 모양이 맞으면 인정한다. 손으로 그려 조금 비뚤어진 것은 감점하지 않는다.']
+            ],
+            사회: [
+                ['원인과 결과', '원인(○○)과 결과(○○)를 이어서 써야 만점. 하나만 맞으면 배점의 절반(소수점은 버림).'],
+                ['용어 쓰기', '‘○○’이라는 용어를 써야 만점. 용어 없이 뜻만 맞게 설명했으면 1점 감점.'],
+                ['자료에서 근거 찾기', '자료에서 찾은 근거(○○)를 들어야 만점. 근거가 없으면 2점 감점.'],
+                ['두 가지 비교', '○○과 ○○의 차이를 양쪽 모두 써야 만점. 한쪽만 설명했으면 배점의 절반(소수점은 버림).'],
+                ['찬성과 반대', '찬성과 반대 어느 쪽이든 인정한다. 주장에 맞는 근거가 있으면 만점, 주장만 있으면 배점의 절반(소수점은 버림).'],
+                ['사례 들기', '알맞은 사례를 하나 이상 들어야 만점. 모범 답안에 없는 사례도 뜻에 맞으면 인정한다.'],
+                ['해결 방법', '누가 무엇을 할지 드러나게 써야 만점. ‘노력한다’처럼 막연하게만 썼으면 배점의 절반(소수점은 버림).']
+            ],
+            역사: [
+                ['이름 정확히 쓰기', '사건·인물·제도 이름(○○)이 정확해야 인정한다. 알아볼 수 있는 가벼운 오타는 1점만 감점.'],
+                ['다른 이름 인정', '‘동학 농민 운동’과 ‘동학 농민 혁명’처럼 같은 것을 부르는 다른 이름도 인정한다.'],
+                ['배경과 영향', '배경(○○)과 영향(○○)을 모두 써야 만점. 하나만 맞으면 배점의 절반(소수점은 버림).'],
+                ['사료에서 근거 찾기', '사료에서 찾은 단서(○○)를 들어 설명해야 만점. 단서가 없으면 2점 감점.'],
+                ['일어난 차례', '○○ → ○○ → ○○의 차례가 모두 맞아야 만점. 차례가 틀리면 0점.'],
+                ['연도', '연도를 틀리게 썼어도 시대가 맞으면 감점하지 않는다.'],
+                ['시대를 섞어 쓴 경우', '다른 시대의 인물이나 제도를 섞어 썼으면 2점 감점.']
+            ],
+            과학: [
+                ['단위', '단위(○○)가 없거나 틀리면 1점 감점.'],
+                ['원리로 설명하기', '과학 원리(○○)로 까닭을 설명해야 만점. 눈에 보이는 현상만 썼으면 배점의 절반(소수점은 버림).'],
+                ['틀린 개념', '맞는 내용이 있어도 틀린 과학 개념이 섞여 있으면 2점 감점.'],
+                ['비슷한 표현 인정', '‘압력이 낮아진다’, ‘기압이 줄어든다’처럼 뜻이 같은 표현은 모두 인정한다.'],
+                ['실험 조건', '다르게 할 조건(○○)과 같게 할 조건(○○)을 모두 써야 만점. 하나만 맞으면 배점의 절반(소수점은 버림).'],
+                ['두 양의 관계', '‘○○이 커질수록 ○○이 작아진다’는 관계가 드러나야 만점. 관계를 반대로 썼으면 0점.'],
+                ['계산 문제', '식을 바르게 세웠으면 계산이 틀려도 배점의 절반(소수점은 버림)은 준다.'],
+                ['화학식', '화학식의 대문자·소문자나 숫자가 틀리면 한 곳마다 1점 감점.']
+            ],
+            도덕: [
+                ['주장과 근거', '어느 쪽 주장이든 인정한다. 알맞은 도덕적 근거가 있으면 만점, 주장만 있으면 배점의 절반(소수점은 버림).'],
+                ['사상가의 생각', '사상가(○○)와 그 생각(○○)을 바르게 이어 써야 만점. 하나만 맞으면 배점의 절반(소수점은 버림).'],
+                ['상황에 적용하기', '개념(○○)을 문제의 상황에 맞게 풀어 써야 만점. 개념의 뜻만 썼으면 배점의 절반(소수점은 버림).'],
+                ['실천 방법', '실제로 할 수 있는 행동으로 써야 만점. ‘착하게 산다’처럼 막연하게만 썼으면 배점의 절반(소수점은 버림).']
+            ],
+            '기술·가정': [
+                ['만드는 차례', '○○ → ○○ → ○○의 차례가 모두 맞아야 만점. 차례가 틀리면 0점.'],
+                ['장점과 단점', '장점과 단점을 모두 써야 만점. 하나만 맞으면 배점의 절반(소수점은 버림).'],
+                ['안전 수칙', '안전 수칙(○○)과 그 까닭을 모두 써야 만점. 수칙만 썼으면 배점의 절반(소수점은 버림).'],
+                ['생활에 적용하기', '생활에서 실제로 할 수 있는 방법이면 모범 답안과 달라도 인정한다.']
+            ],
+            정보: [
+                ['다른 프로그램 인정', '모범 답안과 다르게 짠 프로그램도 실행 결과가 같으면 만점.'],
+                ['작은 문법 실수', '쌍점(:)이나 괄호가 빠진 작은 실수는 몇 군데든 모두 합쳐 1점만 감점.'],
+                ['실행 결과', '실행 결과는 값과 차례가 맞으면 인정한다. 띄어쓰기나 따옴표가 다른 것은 감점하지 않는다.'],
+                ['알고리즘 차례', '○○ → ○○ → ○○의 차례가 모두 맞아야 만점. 빠진 단계 하나마다 2점 감점.']
+            ]
+        };
 
-            // 국어
-            { cat: 'korean', tag: '국어', badge: '핵심어휘', color: 'emerald', text: '제시문의 핵심 어휘(예: 성찰, 역설 등)를 반드시 포함하여 서술해야 만점.' },
-            { cat: 'korean', tag: '국어', badge: '문맥인정', color: 'indigo', text: '모범 답안과 서술 형태가 달라도 주제 의식과 인과관계가 일치하면 정답 인정.' },
-            { cat: 'korean', tag: '국어', badge: '문장형식', color: 'rose', text: '\'~기 때문이다\' 또는 완결된 한 문장 형태의 서술 조건 미충족 시 1점 감점.' },
-            { cat: 'korean', tag: '국어', badge: '비유/해석', color: 'indigo', text: '작품의 비유적·상징적 의미를 논리적으로 타당하게 서술한 경우 정답 인정.' },
+        const PER_PAGE = 5;
 
-            // 영어
-            { cat: 'english', tag: '영어', badge: '스펠링오류', color: 'rose', text: '경미한 철자(Spelling) 오류는 1점 감점, 핵심 의미가 왜곡된 단어는 0점 처리.' },
-            { cat: 'english', tag: '영어', badge: '수일치/시제', color: 'rose', text: '주어-동사 수일치 및 시제(과거/현재완료 등) 문법 오류 시 각 1점 감점.' },
-            { cat: 'english', tag: '영어', badge: '단어수제한', color: 'amber', text: '제시된 단어 수(예: 5단어 이상 10단어 이하) 조건을 만족하지 못한 경우 1점 감점.' },
-            { cat: 'english', tag: '영어', badge: '동의어인정', color: 'indigo', text: '모범 답안의 단어와 동의어(Synonym)인 적절한 어휘를 사용한 경우 감점 없이 만점 부여.' },
-
-            // 수학
-            { cat: 'math', tag: '수학', badge: '풀이과정', color: 'emerald', text: '최종 정답이 맞아도 논리적 도출 과정/풀이식 설명이 누락되면 0점(또는 부분점수만) 처리.' },
-            { cat: 'math', tag: '수학', badge: '부호/기호', color: 'rose', text: '부등호 방향, 양수/음수 부호(+/-), 등호(=) 오기 시 해당 단계 0점 처리.' },
-            { cat: 'math', tag: '수학', badge: '기약분수', color: 'amber', text: '최종 답을 기약분수로 나타내지 않거나 소수 표기 오류 시 1점 감점.' },
-            { cat: 'math', tag: '수학', badge: '다양한풀이', color: 'indigo', text: '모범 답안과 다른 수학적 해법(다른 공식/정리 활용)이라도 논리적으로 타당하면 만점 부여.' },
-
-            // 사회
-            { cat: 'social', tag: '사회', badge: '인과관계', color: 'emerald', text: '단순 사실 나열은 0점이며, 반드시 \'원인(배경)과 결과(영향)\'가 연결되어야 만점.' },
-            { cat: 'social', tag: '사회', badge: '전문용어', color: 'indigo', text: '핵심 사회학·정치·경제 전문 용어를 올바르게 사용하여 개념을 서술해야 정답 인정.' },
-            { cat: 'social', tag: '사회', badge: '자료연계', color: 'blue', text: '제시된 통계/도표 자료의 특징적 수치나 변화 경향을 근거로 제시해야 만점.' },
-            { cat: 'social', tag: '사회', badge: '유사개념어', color: 'indigo', text: '교과서 내 동의어 및 유사 사회 개념어 표현도 정답 인정.' },
-
-            // 과학
-            { cat: 'science', tag: '과학', badge: '단위감점', color: 'rose', text: '단위(g, N, m/s², ºC 등) 누락 또는 오기 시 1점 감점 처리.' },
-            { cat: 'science', tag: '과학', badge: '오개념감점', color: 'rose', text: '정답 내용이 포함되어 있어도 과학적 오개념이 섞여 있으면 2점 감점.' },
-            { cat: 'science', tag: '과학', badge: '변인통제', color: 'emerald', text: '조작 변인과 통제 변인의 통제 이유를 명확히 서술해야 만점.' },
-            { cat: 'science', tag: '과학', badge: '유사표현', color: 'indigo', text: '\'기압 감소\', \'주변 압력 하강\' 등 과학적 원리가 일치하는 유사 표현은 모두 정답 인정.' },
-
-            // 역사
-            { cat: 'history', tag: '역사', badge: '사건/인물', color: 'emerald', text: '사건 명칭, 인물명, 조약명이 정확해야 정답 인정 (경미한 오타는 1점 감점 처리).' },
-            { cat: 'history', tag: '역사', badge: '시대적의의', color: 'indigo', text: '사건의 시대적 배경과 역사적 의의(영향)를 논리적으로 서술해야 만점.' },
-            { cat: 'history', tag: '역사', badge: '사료분석', color: 'blue', text: '제시된 사료에서 핵심 단서를 찾아 역사적 사실과 연결하여 서술해야 만점.' }
-        ];
-
-        let currentCat = 'common';
-        const channel = new BroadcastChannel('grading_ref_channel');
-
-        function filterCategory(cat) {
-            currentCat = cat;
-            document.querySelectorAll('.cat-btn').forEach(btn => {
-                if (btn.getAttribute('data-cat') === cat) {
-                    btn.className = 'cat-btn px-2.5 py-1 rounded-lg text-[12px] font-bold transition-all bg-brand-600 text-white cursor-pointer';
-                } else {
-                    btn.className = 'cat-btn px-2.5 py-1 rounded-lg text-[12px] font-semibold text-stone hover:text-text-main hover:bg-surface-100 transition-all cursor-pointer';
-                }
-            });
-            renderList();
+        function show(subject, page = 0) {
+            document.getElementById('subjects').innerHTML = Object.keys(REFS).map(name =>
+                `<button class="${name === subject ? 'active' : ''}" onclick="show('${name}')">${name}</button>`).join('');
+            const first = page * PER_PAGE, pages = Math.ceil(REFS[subject].length / PER_PAGE);
+            document.getElementById('list').innerHTML = REFS[subject].slice(first, first + PER_PAGE).map(([title, text], i) => `
+                <div class="flex items-center gap-3 px-3 border border-surface-200 rounded-lg">
+                    <div class="flex-1 min-w-0"><span class="badge">${title}</span><p class="mt-1 text-[12.5px] leading-snug break-keep">${text.replaceAll('○○', '<b class="text-[#2563EB]">○○</b>')}</p></div>
+                    <button onclick="add('${subject}', ${first + i}, this)" class="btn btn-main btn-sm shrink-0">추가</button>
+                </div>`).join('');
+            document.getElementById('pager').innerHTML = pages < 2 ? '' : `
+                <button onclick="show('${subject}', ${page - 1})" ${page ? '' : 'disabled'} class="btn btn-line btn-sm disabled:!cursor-default">이전</button>
+                <span class="w-12 text-center font-bold text-stone">${page + 1} / ${pages}</span>
+                <button onclick="show('${subject}', ${page + 1})" ${page + 1 < pages ? '' : 'disabled'} class="btn btn-line btn-sm disabled:!cursor-default">다음</button>`;
         }
 
-        function renderList() {
-            const listEl = document.getElementById('template-list');
-            const filtered = REF_TEMPLATES.filter(item => item.cat === currentCat);
-
-            if (filtered.length === 0) {
-                listEl.innerHTML = `
-                    <div class="py-12 text-center text-stone text-[12.5px] font-semibold">
-                        조건에 일치하는 참고 기준이 없습니다.
-                    </div>
-                `;
-                return;
-            }
-
-            listEl.innerHTML = filtered.map((item, idx) => {
-                const colorClass = {
-                    blue: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-                    emerald: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
-                    indigo: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20',
-                    amber: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
-                    rose: 'bg-rose-500/10 text-rose-600 border-rose-500/20'
-                }[item.color] || 'bg-stone/10 text-stone border-stone/20';
-
-                const safeText = item.text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-                return `
-                    <div class="flex items-start justify-between gap-2.5 p-2.5 bg-surface-0 hover:bg-surface-50 border border-line rounded-xl transition-all group">
-                        <div class="flex flex-col gap-1 min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5">
-                                <span class="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-surface-100 text-stone border border-line">${item.tag}</span>
-                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${colorClass}">${item.badge}</span>
-                            </div>
-                            <p class="text-[12.5px] text-text-main font-medium leading-relaxed select-text cursor-text">${item.text}</p>
-                        </div>
-                        <button type="button" onclick="sendToMain('${safeText}')" class="px-2.5 py-1 bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white border border-brand-200 hover:border-brand-600 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer shrink-0 self-center shadow-xs">+ 추가</button>
-                    </div>
-                `;
-            }).join('');
+        function add(subject, i, button) {
+            parent.addRef(REFS[subject][i][1]);
+            button.textContent = '✔ 넣음';
+            setTimeout(() => { button.textContent = '추가'; }, 1200);
         }
 
-        function sendToMain(text) {
-            const msgId = 'rule_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
-            try {
-                channel.postMessage({ type: 'ADD_RULE', text: text, msgId: msgId });
-            } catch(e) {}
-
-            try {
-                localStorage.setItem('ADD_RULE_TRIGGER', JSON.stringify({ text: text, msgId: msgId, ts: Date.now() }));
-            } catch(e) {}
-
-            showToast("채점 기준에 추가되었습니다!");
-        }
-
-        function closeWin() {
-            try {
-                if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.close_ref_window === 'function') {
-                    window.pywebview.api.close_ref_window();
-                    return;
-                }
-            } catch(e) {}
-
-            fetch('/api/close_ref_window', { method: 'POST' })
-                .then(() => {
-                    try { window.close(); } catch(e) {}
-                })
-                .catch(() => {
-                    try { window.close(); } catch(e) {}
-                });
-        }
-
-        let toastTimer = null;
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            toast.innerText = msg;
-            toast.style.opacity = '1';
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.style.opacity = '0';
-            }, 1500);
-        }
-
-        // 초기 렌더링
-        renderList();
+        addEventListener('keydown', e => { if (e.key === 'Escape') parent.document.getElementById('modal-ref').close(); });
+        show('공통');
     </script>
 </body>
 </html>

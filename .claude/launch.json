@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "browser",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-X", "utf8", "-c", "import os; os.environ['GRADER_DATA_DIR'] = '.local/browser'; assert os.path.exists('.local/browser/config.json'), '가짜 자료 폴더가 없으면 진짜 답안을 복사해 오므로 멈춤'; import app; app.app.config['TEMPLATES_AUTO_RELOAD'] = True; app.app.run(port=5090, threaded=True)"],
+      "port": 5090
+    }
+  ]
+}
