@@ -1,4 +1,4 @@
-"""묶음 채점 결과 읽기, 만점 초과 막기, 작업 파일 저장·열기, 예전 자료 이어받기 점검
+"""묶음 채점 결과 읽기, 만점 초과 막기, 작업 파일 저장·열기, 예전 자료 이어받기, 임시 자료 비우기 점검
 
 실행: python test_grading.py
 """
@@ -141,10 +141,59 @@ def test_drop_old_keys():
             assert json.load(f) == config, "예전 API 키가 설정 파일에 남았다"
 
 
+def test_clear_cache():
+    keep_env = os.environ.get('GRADER_DATA_DIR')
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ['GRADER_DATA_DIR'] = os.path.join(tmp, 'data')
+        import app
+        temp, up, old_temp = os.path.join(tmp, 'temp'), app.pdf_service.upload_dir, tempfile.tempdir
+
+        def put(*path):
+            path = os.path.join(*path)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, 'w').close()
+
+        for folder in ('essay_grader_ai/a', 'essay_grader_setup_1', 'essay_grader_web_1', 'essay_grader_web_busy', 'tmp1', '_MEI_other'):
+            put(temp, folder, 'x')
+        for folder in ('_MEI_left', '_MEI_running'):
+            put(temp, folder, app.IN_USE)
+        now, gone = ['student_aaaaaaaa_0.png', 'student_aaaaaaaa.pdf', 'crop_1111111111111111.png'], 'student_bbbbbbbb_0.png'
+        for name in (*now, gone):
+            put(up, name)
+        students = [{'filename': now[0], 'results': {'0': {'cropped_image': f'/uploads/{now[2]}'}}}]
+        try:
+            tempfile.tempdir = temp
+            app.config_mgr.save_autosave({'stuList': students})
+            with open(os.path.join(temp, 'essay_grader_web_busy', 'x')), open(os.path.join(temp, '_MEI_running', app.IN_USE)):
+                app.clear_cache()
+            assert sorted(os.listdir(temp)) == ['_MEI_other', '_MEI_running', 'essay_grader_web_busy', 'tmp1'], os.listdir(temp)
+            assert len(os.listdir(up)) == 4, "다른 창이 켜져 있는데 답안지를 지웠다"
+            with open(app.config_mgr.autosave_path, 'w') as f:
+                f.write('상한 파일')
+            app.clear_cache()
+            assert len(os.listdir(up)) == 4, "자동 저장을 못 읽었는데 답안지를 지웠다"
+            app.config_mgr.save_autosave({'stuList': students})
+            app.clear_cache()
+            assert sorted(os.listdir(up)) == sorted(now), "지금 작업의 답안지를 지웠거나 안 쓰는 것이 남았다"
+            put(temp, 'essay_grader_ai', 'a', 'x')
+            assert app.app.test_client().post('/api/delete_uploads').status_code == 200
+            assert 'essay_grader_ai' not in os.listdir(temp) and os.listdir(up) == [], "[전체 초기화] 뒤에 남은 것이 있다"
+            put(up, gone)
+            app.config_mgr.save_autosave({'stuList': []})
+            app.clear_cache()
+            assert os.listdir(up) == [], "학생을 모두 지웠는데 답안지가 남았다"
+        finally:
+            tempfile.tempdir = old_temp
+            os.environ.pop('GRADER_DATA_DIR')
+            if keep_env:
+                os.environ['GRADER_DATA_DIR'] = keep_env
+
+
 if __name__ == "__main__":
     test_scores()
     test_work_file()
     test_excel()
     test_move_old_data()
     test_drop_old_keys()
-    print("OK: 채점 결과·작업 파일·자료 이어받기 정상")
+    test_clear_cache()
+    print("OK: 채점 결과·작업 파일·자료 이어받기·임시 자료 비우기 정상")

@@ -7,8 +7,11 @@ import io
 import json
 import logging
 import os
+import shutil
 import sys
+import tempfile
 import threading
+import time
 import webbrowser
 
 import webview
@@ -172,11 +175,12 @@ def upload_pdf():
 
 @app.route('/api/delete_uploads', methods=['POST'])
 def delete_uploads():
-    """보관 중인 답안지와 자동 저장을 모두 지운다"""
+    """보관 중인 답안지와 자동 저장, 임시 자료를 모두 지운다"""
     try:
         pdf_service.clear()
         config_mgr.save_autosave({})
-        return jsonify({"status": "success"})
+        clear_temp()
+        return jsonify({"status": "success"}), 200, {'Clear-Site-Data': '"cache"'}   # 창이 기억해 둔 답안 그림도 버리게 한다
     except Exception as e:
         logger.error(f"답안지 삭제 실패: {e}")
         return jsonify({"error": str(e)}), 500
@@ -349,8 +353,42 @@ def initial_bounds():
     return {'x': main.x + (main.width - w) // 2, 'y': main.y + (main.height - h) // 2, 'w': w, 'h': h, 'maximized': False}
 
 
+IN_USE = 'essay_grader_in_use'   # exe 가 켜질 때 풀어 놓는 폴더(_MEI...)에 두는 표시. 켜져 있는 동안 열어 두어 다른 창이 못 지우게 한다
+
+
+def clear_temp() -> bool:
+    """갑자기 꺼져서 남은 임시 자료를 지운다. 쓰는 중이라 못 지운 것이 있으면 True"""
+    temp, busy = tempfile.gettempdir(), False
+    for name in os.listdir(temp):
+        path = os.path.join(temp, name)
+        if not (name.startswith('essay_grader_') or name.startswith('_MEI') and os.path.exists(os.path.join(path, IN_USE))):
+            continue
+        trash = os.path.join(temp, f'essay_grader_old_{time.time_ns()}')
+        try:
+            os.rename(path, trash)   # 안에 열어 둔 파일이 있으면(다른 창에서 쓰는 중) 이름이 안 바뀐다
+        except OSError:
+            busy = True
+            continue
+        shutil.rmtree(trash, ignore_errors=True)   # 덜 지워진 것은 다음에 켤 때 다시 지운다
+    return busy
+
+
+def clear_cache() -> None:
+    """임시 자료와, 지금 작업이 쓰지 않는 답안지 그림을 지운다. 켤 때마다 한 번 부른다."""
+    if clear_temp():   # 다른 창이 채점 중이거나 방금 불러온 답안지일 수 있다
+        return
+    try:
+        work = config_mgr.load_autosave()
+        if 'stuList' in work:   # 자동 저장을 읽지 못했을 때는 답안지를 건드리지 않는다
+            pdf_service.clear(keep=work_file.used_files(work['stuList'], pdf_service))
+    except Exception as e:
+        logger.warning(f"안 쓰는 답안지 그림을 지우지 못했습니다: {e}")
+
+
 if __name__ == '__main__':
-    ai_cli.clear_work_root()
+    clear_cache()
+    if BUNDLE_DIR != APP_DIR:
+        in_use = open(os.path.join(BUNDLE_DIR, IN_USE), 'w')
     server = make_server('127.0.0.1', 0, app, threaded=True)   # 0 = 비어 있는 번호를 알아서 고름
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
@@ -369,4 +407,5 @@ if __name__ == '__main__':
         if bounds['maximized']:
             app_api.toggle_maximize()
 
-    webview.start(restore_window, icon=os.path.join(BUNDLE_DIR, 'icon.ico'))
+    # 창이 쓰는 저장소. 닫을 때 지워지고, 남으면 다음에 켤 때 clear_cache 가 알아보고 지운다
+    webview.start(restore_window, icon=os.path.join(BUNDLE_DIR, 'icon.ico'), storage_path=tempfile.mkdtemp(prefix='essay_grader_web_'))

@@ -240,10 +240,6 @@ def open_login(provider: str) -> None:
     subprocess.Popen(_command(provider) + TOOLS[provider]['login'], env=_env(), creationflags=NEW_CONSOLE)
 
 
-def clear_work_root() -> None:
-    shutil.rmtree(WORK_ROOT, ignore_errors=True)
-
-
 def ask(provider: str, system: str, prompt: str, jpegs: List[bytes], model: str, effort: str) -> str:
     """답안 그림들과 지시문을 보내고 AI가 쓴 글을 그대로 돌려준다."""
     os.makedirs(WORK_ROOT, exist_ok=True)
