@@ -7,7 +7,9 @@
 **답안지 쌓아 놓고 야근하던 날은 이제 끝**<br>
 손글씨 답안을 AI가 읽고 점수와 근거까지 달아 주는 서논술형 채점 프로그램
 
-![Windows](https://img.shields.io/badge/Windows-1f2328?style=flat-square&logo=windows&logoColor=white) ![설치 파일 준비 중](https://img.shields.io/badge/%EC%84%A4%EC%B9%98%20%ED%8C%8C%EC%9D%BC-%EC%A4%80%EB%B9%84%20%EC%A4%91-1f2328?style=flat-square&labelColor=1f2328)
+[![최신 버전](https://img.shields.io/github/v/release/cordmin/essaygrader?label=%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84&style=flat-square&color=1f2328&labelColor=1f2328)](https://github.com/cordmin/essaygrader/releases/latest) [![다운로드](https://img.shields.io/github/downloads/cordmin/essaygrader/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&style=flat-square&color=1f2328&labelColor=1f2328)](https://github.com/cordmin/essaygrader/releases) ![Windows](https://img.shields.io/badge/Windows-1f2328?style=flat-square&logo=windows&logoColor=white)
+
+### [최신 버전 내려받기 &rarr;](https://github.com/cordmin/essaygrader/releases/latest)
 
 </div>
 
@@ -30,13 +32,16 @@
 
 ## 시작하기
 
-1. **채점 모델**에서 사용할 AI 선택. 없으면 **설치하기**를 누르고 로그인
-2. **채점 기준**에 문항별 배점, 모범 답안, 채점 기준 입력
-3. **답안 영역**에 답안지 PDF를 불러와 **학급 설정**을 마치고, 문항마다 답안 칸을 드래그로 지정
-4. **채점 실행**에서 **전체 채점 시작** 후 **점검**에 모인 답안 확인
-5. **인쇄**로 채점한 답안지 출력, **채점결과 저장**으로 엑셀 저장
+1. [**Releases**](https://github.com/cordmin/essaygrader/releases/latest)에서 `EssayGraderSetup.exe` 내려받아 설치
+2. **채점 모델**에서 사용할 AI 선택. 없으면 **설치하기**를 누르고 로그인
+3. **채점 기준**에 문항별 배점, 모범 답안, 채점 기준 입력
+4. **답안 영역**에 답안지 PDF를 불러와 **학급 설정**을 마치고, 문항마다 답안 칸을 드래그로 지정
+5. **채점 실행**에서 **전체 채점 시작** 후 **점검**에 모인 답안 확인
+6. **인쇄**로 채점한 답안지 출력, **채점결과 저장**으로 엑셀 저장
 
-> 학생 답안은 학교가 관리하는 개인정보일 수 있으니, 외부 AI를 써도 되는지 학교와 교육청 규칙을 먼저 확인. 답안 칸은 이름이 적힌 곳을 피해서 지정. AI가 매긴 점수는 틀릴 수 있으므로 성적에 쓰기 전 선생님 확인 필수.
+> 설치 중 'Windows의 PC 보호' 창이 뜨면 **추가 정보** → **실행**
+
+> 학생 답안은 학교가 관리하는 개인정보일 수 있으니, 외부 AI를 써도 되는지 학교와 교육청 규칙을 먼저 확인. 답안 칸은 이름이 적힌 곳을 피해서 지정. AI가 매긴 점수는 틀릴 수 있으므로 성적에 쓰기 전 선생님 확인 필수. 무엇이 어디로 전송되는지는 [개인정보 처리방침](https://cordmin.github.io/essaygrader/static/privacy.html) 참고.
 
 ## 문제 신고
 
