@@ -226,13 +226,16 @@
 
             <!-- [채점 통계] -->
             <section id="tab-stats" class="tab hidden h-full flex flex-col">
-                <div class="toolbar">
-                    <select id="stats-filter" onchange="statsFilter = this.value; renderStats()" aria-label="통계를 볼 반" class="fld px-2 py-1.5 font-bold text-[12.5px] cursor-pointer"></select>
-                </div>
-                <div id="stats-body" class="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col gap-6">
-                    <div class="grid grid-cols-2 gap-5 shrink-0 items-start">
-                        <div class="card"><div class="card-head"><span class="card-name">학급별 통계</span></div><div class="card-body p-5"><div class="rounded-lg border border-line overflow-hidden"><table class="grid-table"><thead><tr><th>반</th><th>평균</th><th>최고</th><th>최저</th></tr></thead><tbody id="stats-class"></tbody></table></div></div></div>
-                        <div class="card"><div class="card-head"><span class="card-name">문항별 통계</span></div><div class="card-body p-5"><div class="rounded-lg border border-line overflow-hidden"><table class="grid-table"><thead><tr><th>문항</th><th>평균</th><th>배점</th><th>정답률</th><th>만점 비율</th></tr></thead><tbody id="stats-q"></tbody></table></div></div></div>
+                <div id="stats-body" class="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
+                    <h2 class="text-[18px] font-bold">서논술형 채점 결과 통계</h2>
+                    <div id="stats-tiles" class="grid grid-cols-3 gap-4"></div>
+                    <div class="border-t border-line pt-5">
+                        <h3 class="mb-3 text-[14px] font-bold">문항별 만점 통과율</h3>
+                        <div id="stats-q" class="grid grid-cols-2 gap-4"></div>
+                    </div>
+                    <div class="border-t border-line pt-5">
+                        <h3 class="mb-3 text-[14px] font-bold">학급(반)별 상세 통계</h3>
+                        <div class="rounded-lg border border-line overflow-hidden"><table class="grid-table"><thead><tr><th>학급 분류</th><th>채점 완료 인원 (명)</th><th>최고점수 (점)</th><th>최저점수 (점)</th><th>학급 평균 (점)</th></tr></thead><tbody id="stats-class"></tbody></table></div>
                     </div>
                 </div>
                 <div id="stats-empty" class="empty hidden m-auto !text-[15px]">아직 채점이 끝난 학생이 없습니다.<br>[채점 실행]을 마치면 여기에 통계가 나옵니다.</div>

@@ -1171,12 +1171,10 @@ function renderPager() {
 function renderClassOptions() {
     const names = [...new Set(stuList.map(st => st.class))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
     const options = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
-    $('class-filter').innerHTML = $('stats-filter').innerHTML = `<option value="">전체 학급</option>${options}`;
+    $('class-filter').innerHTML = `<option value="">전체 학급</option>${options}`;
     $('print-class').innerHTML = options;
     if (!names.includes(classFilter)) classFilter = '';
-    if (!names.includes(statsFilter)) statsFilter = '';
     $('class-filter').value = classFilter;
-    $('stats-filter').value = statsFilter;
 }
 
 function renderResults() {
@@ -1369,25 +1367,26 @@ function openZoom(url) {
 }
 
 // ── 채점 통계 ─────────────────────────────────────────────────────────
-let statsFilter = '';
 const average = list => list.length ? sum(list) / list.length : 0;
-const round1 = n => Math.round(n * 10) / 10;
 
 function renderStats() {
-    const qs = activeQs(), done = stuList.filter(st => inClass(st, statsFilter) && isDone(st));
+    const done = stuList.filter(isDone), scores = done.map(finalScore);
     $('stats-body').classList.toggle('hidden', !done.length);
     $('stats-empty').classList.toggle('hidden', !!done.length);
     if (!done.length) return;
 
-    const classes = [...$('print-class').options].map(o => ({ name: o.value, scores: stuList.filter(st => st.class === o.value && isDone(st)).map(finalScore) }));
-    const perQ = qs.map(j => {
-        const got = done.map(st => st.results[j].score), max = qData[j].max_score;
-        return { title: qData[j].title, max, avg: average(got), rate: max ? average(got) / max * 100 : 0, perfect: got.filter(s => s === max).length / got.length * 100 };
-    });
-    const row = cells => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
-    $('stats-class').innerHTML = classes.map(({ name, scores: s }) =>
-        row([esc(name), ...(s.length ? [`${round1(average(s))}점`, `${Math.max(...s)}점`, `${Math.min(...s)}점`] : ['-', '-', '-'])])).join('');
-    $('stats-q').innerHTML = perQ.map(p => row([p.title, `${round1(p.avg)}점`, `${p.max}점`, `${Math.round(p.rate)}%`, `${Math.round(p.perfect)}%`])).join('');
+    $('stats-tiles').innerHTML = [['학년 평균', `${average(scores).toFixed(2)} 점`], ['최고 총점', `${Math.max(...scores)} 점`, 'text-emerald-600'], ['채점 인원', `${done.length} 명`]].map(([name, value, color = '']) => `
+        <div class="p-5 rounded-xl border border-line bg-surface-50 text-center"><div class="mb-1 text-[13px] font-bold text-stone">${name}</div><b class="text-2xl font-black ${color}">${value}</b></div>`).join('');
+    $('stats-q').innerHTML = activeQs().map(j => {
+        const rate = Math.round(done.filter(st => st.results[j].score === qData[j].max_score).length / done.length * 100);
+        return `<div class="p-3.5 rounded-lg border border-line bg-surface-50"><div class="flex justify-between mb-1.5 text-[13px] font-bold"><span>${qData[j].title} 통과율</span><span class="font-black">${rate}%</span></div>
+            <div class="h-2 rounded-full border border-line bg-surface-200 overflow-hidden"><div class="h-full bg-[#1E293B]" style="width:${rate}%"></div></div></div>`;
+    }).join('');
+    $('stats-class').innerHTML = [...$('print-class').options].map(({ value: name }) => {
+        const s = done.filter(st => st.class === name).map(finalScore);
+        return `<tr><td class="font-bold">${esc(name)}</td><td>${s.length}</td>${s.length
+            ? `<td class="font-bold text-emerald-600">${Math.max(...s)}</td><td class="font-bold text-coral">${Math.min(...s)}</td><td class="font-black">${average(s).toFixed(2)} 점</td>` : '<td>-</td>'.repeat(3)}</tr>`;
+    }).join('');
 }
 
 // ── 인쇄·엑셀 ─────────────────────────────────────────────────────────
@@ -1764,7 +1763,7 @@ const TOUR = [
     ['[data-tab="tab-criteria"]', '채점 기준', '문항 배점 및 모범 답안을 작성합니다.'],
     ['[data-tab="tab-crop"]', '답안 영역', '답안지(PDF)의 채점 영역을 설정합니다.'],
     ['[data-tab="tab-result"]', '채점 실행', '채점을 시작하고 점수와 근거를 확인합니다.'],
-    ['[data-tab="tab-stats"]', '채점 통계', '반별 평균과 문항별 점수를 확인합니다.'],
+    ['[data-tab="tab-stats"]', '채점 통계', '학급별 평균과 문항별 만점 통과율을 확인합니다.'],
     ['#data-card', '열기·저장', '모든 채점 설정과 작업 중이던 과정을 저장하고 다시 엽니다.'],
     ['[data-action="reset"]', '전체 초기화', '채점 설정을 포함한 모든 결과를 초기화합니다.'],
     ['#app-version', '프로그램 정보', '현재 프로그램 버전 및 업데이트 안내'],
