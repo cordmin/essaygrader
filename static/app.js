@@ -1377,11 +1377,9 @@ function renderStats() {
 
     $('stats-tiles').innerHTML = [['학년 평균', `${average(scores).toFixed(2)} 점`], ['최고 총점', `${Math.max(...scores)} 점`, 'text-emerald-600'], ['채점 인원', `${done.length} 명`]].map(([name, value, color = '']) => `
         <div class="p-5 rounded-xl border border-line bg-surface-50 text-center"><div class="mb-1 text-[13px] font-bold text-stone">${name}</div><b class="text-2xl font-black ${color}">${value}</b></div>`).join('');
-    $('stats-q').innerHTML = activeQs().map(j => {
-        const rate = Math.round(done.filter(st => st.results[j].score === qData[j].max_score).length / done.length * 100);
-        return `<div class="p-3.5 rounded-lg border border-line bg-surface-50"><div class="flex justify-between mb-1.5 text-[13px] font-bold"><span>${qData[j].title} 통과율</span><span class="font-black">${rate}%</span></div>
-            <div class="h-2 rounded-full border border-line bg-surface-200 overflow-hidden"><div class="h-full bg-[#1E293B]" style="width:${rate}%"></div></div></div>`;
-    }).join('');
+    const pass = j => Math.round(done.filter(st => st.results[j].score === qData[j].max_score).length / done.length * 100);   // 만점을 받은 학생의 비율
+    $('stats-q').innerHTML = `<thead><tr><th>문항</th>${activeQs().map(j => `<th>${j + 1}번</th>`).join('')}</tr></thead>
+        <tbody><tr><td class="font-bold">통과율</td>${activeQs().map(j => `<td>${pass(j)}%</td>`).join('')}</tr></tbody>`;
     $('stats-class').innerHTML = [...$('print-class').options].map(({ value: name }) => {
         const s = done.filter(st => st.class === name).map(finalScore);
         return `<tr><td class="font-bold">${esc(name)}</td><td>${s.length}</td>${s.length
@@ -1763,7 +1761,7 @@ const TOUR = [
     ['[data-tab="tab-criteria"]', '채점 기준', '문항 배점 및 모범 답안을 작성합니다.'],
     ['[data-tab="tab-crop"]', '답안 영역', '답안지(PDF)의 채점 영역을 설정합니다.'],
     ['[data-tab="tab-result"]', '채점 실행', '채점을 시작하고 점수와 근거를 확인합니다.'],
-    ['[data-tab="tab-stats"]', '채점 통계', '학급별 평균과 문항별 만점 통과율을 확인합니다.'],
+    ['[data-tab="tab-stats"]', '채점 통계', '학급별 평균과 문항별 통과율을 확인합니다.'],
     ['#data-card', '열기·저장', '모든 채점 설정과 작업 중이던 과정을 저장하고 다시 엽니다.'],
     ['[data-action="reset"]', '전체 초기화', '채점 설정을 포함한 모든 결과를 초기화합니다.'],
     ['#app-version', '프로그램 정보', '현재 프로그램 버전 및 업데이트 안내'],
