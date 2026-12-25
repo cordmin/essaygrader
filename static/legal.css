@@ -12,3 +12,5 @@ th { background: #F1F5F9; }
 details { border-bottom: 1px solid #E2E8F0; }
 summary { padding: 7px 2px; cursor: pointer; }
 pre { margin: 0 0 12px; padding: 12px; border-radius: 8px; background: #F8FAFC; font: 11.5px/1.6 Consolas, monospace; white-space: pre-wrap; }
+h2 { break-after: avoid; }
+tr { break-inside: avoid; }
