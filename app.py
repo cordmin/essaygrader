@@ -140,6 +140,8 @@ def ai_usage(provider):
 def ai_install(provider):
     if provider not in ai_cli.TOOLS:
         return jsonify({"error": "알 수 없는 AI 종류"}), 404
+    if updater.is_store():   # 스토어 규칙(10.2.2): 인터넷에서 받은 명령을 실행하지 않고 공식 안내만 보여 준다
+        return jsonify({"status": "guide"})
     try:
         ai_cli.open_install(provider)
         return jsonify({"status": "success"})

@@ -988,7 +988,7 @@ function aiReady(next, always) {
     const blank = activeQs().find(j => qData[j].rules.some(r => r.includes('○○')));   // 참고 기준에서 넣고 안 채운 곳
     if (blank !== undefined) { toast(`[채점 기준]에서 ${qData[blank].title}의 ○○를 알맞은 말로 바꿔 주세요.`, 'error'); return false; }
     if (!always && ui.consent?.includes(aiProvider)) return true;
-    ask('AI 채점 유의사항', '<div class="px-[46px]">답안 영역에 학생 이름 및 학번이<br>들어가지 않도록 주의하세요.</div>',
+    ask('AI 채점 유의사항', `<div class="px-[46px]">답안 영역의 그림과 채점 기준이<br><b class="text-[#2563EB]">${AI_OPTIONS[aiProvider].company}</b>에 전송됩니다.</div><div class="mt-3">답안 영역에 학생 이름 및 학번이<br>들어가지 않도록 주의하세요.</div>`,
         [['채점 시작', () => { setUi({ consent: [...new Set([...(ui.consent || []), aiProvider])] }); next(); }]]);
     return false;
 }
@@ -1546,9 +1546,9 @@ async function exportExcel() {
 
 // ── 채점 모델 ───────────────────────────────────────────────────────────
 const AI_OPTIONS = {
-    codex: { label: 'ChatGPT(코덱스)', guide: 'https://learn.chatgpt.com/docs/codex/cli' },   // guide: 자동 설치가 안 될 때 보여 줄 공식 안내
-    claude: { label: 'Claude(코드)', guide: 'https://code.claude.com/docs/en/setup' },
-    antigravity: { label: 'Gemini(안티그래비티)', guide: 'https://antigravity.google/docs/cli' },
+    codex: { label: 'ChatGPT(코덱스)', company: 'OpenAI', guide: 'https://learn.chatgpt.com/docs/codex/cli#getting-started' },   // guide: 스토어판이거나 자동 설치가 안 될 때 보여 줄 공식 안내
+    claude: { label: 'Claude(코드)', company: 'Anthropic', guide: 'https://code.claude.com/docs/ko/setup#install-claude-code' },
+    antigravity: { label: 'Gemini(안티그래비티)', company: 'Google', guide: 'https://antigravity.google/docs/cli' },
 };
 const AI_EFFORTS = { low: '낮음', medium: '보통 (추천)', high: '높음', xhigh: '매우높음' };   // 추론 정도
 let aiProvider = 'antigravity', aiModels = {}, aiEffort = 'medium';
@@ -1661,20 +1661,26 @@ async function checkAi(id) {
     renderAi();
 }
 
-// 공식 설치 창을 띄우고, 끝날 때까지 3초마다 확인
+// 공식 설치 창을 띄우고(스토어판은 공식 안내만 보여 주고), 끝날 때까지 3초마다 확인
 async function installAi(id) {
-    const { label, guide } = AI_OPTIONS[id];
-    try { await post(`/api/ai_install/${id}`); }
+    const { label, guide } = AI_OPTIONS[id], guideButton = [['공식 안내 보기', () => openUrl(guide)]];
+    let byHand;
+    try { byHand = (await (await post(`/api/ai_install/${id}`)).json()).status === 'guide'; }
     catch (e) { return toast('설치 창을 열지 못했습니다.', 'error'); }
-    toast(`${label} 설치를 시작했습니다. 끝나면 알려 드립니다.`);
+    if (byHand) ask(`${label} 설치 방법`, `<ol class="list-decimal pl-5 text-left flex flex-col gap-1.5 break-keep">
+        <li>[공식 안내 보기]를 누르고 <b>Windows용(PowerShell)</b> 설치 명령을 복사합니다.</li>
+        <li>키보드의 Windows 키를 누르고 <b>PowerShell</b>을 입력해 엽니다.</li>
+        <li>복사한 명령을 붙여 넣고 Enter 키를 누릅니다.</li>
+        <li>설치가 끝나면 [채점 모델]에 [로그인]이 나타납니다.</li></ol>`, guideButton, '닫기');
+    else toast(`${label} 설치를 시작했습니다. 끝나면 알려 드립니다.`);
     await checkAi(id);
-    while (aiStatus[id].installing) {
+    while (aiStatus[id].installing || (byHand && !aiStatus[id].installed && $('modal-ai').open)) {
         await sleep(3000);
         await checkAi(id);
     }
     if (aiStatus[id].logged_in) toast(`${label} 설치가 끝났습니다. 바로 쓸 수 있습니다.`);
     else if (aiStatus[id].installed) toast(`${label} 설치가 끝났습니다. [로그인]을 눌러 주세요.`);
-    else ask('설치하지 못했습니다', `인터넷 연결을 확인하고 [설치하기]를 다시 눌러 주세요.<br><span class="text-stone font-medium">계속 안 되면 공식 안내를 보고 직접 설치해 주세요.</span>`, [['공식 안내 보기', () => openUrl(guide)]], '닫기');
+    else if (!byHand) ask('설치하지 못했습니다', `인터넷 연결을 확인하고 [설치하기]를 다시 눌러 주세요.<br><span class="text-stone font-medium">계속 안 되면 공식 안내를 보고 직접 설치해 주세요.</span>`, guideButton, '닫기');
 }
 
 // 공식 로그인 창을 띄우고, 로그인이 끝날 때까지 3초마다 확인 (최대 3분)

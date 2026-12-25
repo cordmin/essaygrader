@@ -147,6 +147,18 @@ def test_install():
         site.shutdown()
 
 
+def test_store_install():
+    """스토어판은 [설치하기]를 눌러도 인터넷에서 받은 명령을 실행하지 않는다"""
+    os.environ['GRADER_DATA_DIR'] = tempfile.mkdtemp()
+    with open(os.path.join(os.environ['GRADER_DATA_DIR'], 'config.json'), 'w') as f:   # 이 파일이 없으면 옛 답안을 복사해 온다
+        f.write('{}')
+    import app
+    app.updater.is_store = lambda: True
+    app.ai_cli.open_install = lambda provider: sys.exit("스토어판에서 설치 명령을 실행했다")
+    for provider in ai_cli.TOOLS:
+        assert app.app.test_client().post(f'/api/ai_install/{provider}').json == {'status': 'guide'}
+
+
 if __name__ == "__main__":
     test_antigravity_models()
     test_gpt_models()
@@ -155,4 +167,5 @@ if __name__ == "__main__":
     test_antigravity()
     test_codex()
     test_install()
+    test_store_install()
     print("OK: AI 연결 로직 정상")

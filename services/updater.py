@@ -36,11 +36,15 @@ def _numbers(version: str) -> List[int]:
     return [int(n) for n in version.lstrip('v').split('.')]
 
 
+def is_store() -> bool:
+    return getattr(sys, 'frozen', False) and not update_repo()
+
+
 def check_update() -> Dict[str, Any]:
     """releases/latest 는 최신 버전 쪽으로 넘어간다. API를 안 써서 학교처럼 여럿이 한 주소를 써도 안 막힌다."""
     repo = update_repo()
     if not repo:
-        return {'available': False, 'status': 'store' if getattr(sys, 'frozen', False) else 'development'}
+        return {'available': False, 'status': 'store' if is_store() else 'development'}
     try:
         with urllib.request.urlopen(f'{GITHUB}/{repo}/releases/latest', timeout=5) as r:
             tag = r.geturl().rstrip('/').rsplit('/', 1)[-1]
