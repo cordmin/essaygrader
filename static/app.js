@@ -988,7 +988,8 @@ function aiReady(next, always) {
     const blank = activeQs().find(j => qData[j].rules.some(r => r.includes('○○')));   // 참고 기준에서 넣고 안 채운 곳
     if (blank !== undefined) { toast(`[채점 기준]에서 ${qData[blank].title}의 ○○를 알맞은 말로 바꿔 주세요.`, 'error'); return false; }
     if (!always && ui.consent?.includes(aiProvider)) return true;
-    ask('AI 채점 유의사항', `<div class="px-[46px]">답안 영역의 그림과 채점 기준이<br><b class="text-[#2563EB]">${AI_OPTIONS[aiProvider].company}</b>에 전송됩니다.</div><div class="mt-3">답안 영역에 학생 이름 및 학번이<br>들어가지 않도록 주의하세요.</div>`,
+    const notes = [`답안 영역의 그림과 채점 기준이 <b class="text-[#2563EB]">${AI_OPTIONS[aiProvider].company}</b>에 전송됩니다.`, '답안 영역에 학생 이름 및 학번이 들어가지 않도록 주의하세요.'];
+    ask('AI 채점 유의사항', `<div class="flex flex-col gap-2 text-[12.5px] whitespace-nowrap">${notes.map((text, i) => `<div class="flex items-center gap-2"><span class="flex items-center justify-center w-[18px] h-[18px] rounded-full bg-brand-600 text-white font-bold text-[11px] shrink-0">${i + 1}</span><span>${text}</span></div>`).join('')}</div>`,
         [['채점 시작', () => { setUi({ consent: [...new Set([...(ui.consent || []), aiProvider])] }); next(); }]]);
     return false;
 }
