@@ -17,7 +17,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "ai_provider": "antigravity",   # codex | claude | antigravity
     "ai_models": {"codex": "gpt-6.1-terra", "claude": "sonnet", "antigravity": "gemini-helium"},
     "ai_effort": "medium",          # 추론 정도: low | medium | high | xhigh
-    "ui": {}    # 화면 설정: 사용 안내 숨기기, 답안 전송 동의, 창 크기
+    "ui": {}    # 화면 설정: 사용 안내 숨기기, 답안 전송 동의, 창 크기, 답안 하나씩 보기
 }
 
 

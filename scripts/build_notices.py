@@ -19,7 +19,6 @@ BUILD_TOOLS = ['pyinstaller', 'pyinstaller-hooks-contrib']   # 실행 파일에 
 STATIC = [
     ('Tailwind CSS', '3.4.17', 'MIT', 'tailwind'),
     ('Cropper.js', '1.5.13', 'MIT', 'cropperjs'),
-    ('Chart.js', '4.6.3', 'MIT', 'chartjs'),
     ('KaTeX', '0.16.47', 'MIT', 'katex'),
     ('MathLive', '0.111.4', 'MIT', 'mathlive'),
     ('Lucide 아이콘', '', 'ISC', 'lucide'),

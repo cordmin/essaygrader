@@ -5,7 +5,7 @@
 let qData = [];        // 문항: {title, max_score, model, rules[], cropData}
 let stuList = [];      // 학생: {filename, class, num, name, results: {문항 번호: 결과}}
 let baseScore = 0;
-let designSettings = { circleSize: 1, triangleSize: 1, slashSize: 1, scoreSize: 1, scoreX: 5, scoreY: 3 };   // scoreX·scoreY: 총점이 종이 오른쪽 끝·위쪽 끝에서 떨어진 거리(%)
+let designSettings = { circleSize: 1, triangleSize: 1, slashSize: 1, scoreSize: 1, scoreX: 5, scoreY: 3, markX: 0, markY: 0 };   // scoreX·scoreY: 총점이 종이 오른쪽 끝·위쪽 끝에서 떨어진 거리(%), markX·markY: 동그라미·세모·빗금을 다 함께 옮긴 거리(%)
 
 // ── 공통 도구 ─────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
@@ -88,7 +88,7 @@ document.addEventListener('mouseover', e => {
 
 // ── 창 틀 ─────────────────────────────────────────────────────────────
 const NAV = [
-    { action: 'reset', label: '전체 초기화', icon: 'refresh' },
+    { action: 'reset', label: '전체 초기화', icon: 'reset' },
     { action: 'ai', label: '채점 모델', icon: 'settings' },
     { tab: 'tab-criteria', label: '채점 기준', icon: 'edit-3' },
     { tab: 'tab-crop', label: '답안 영역', icon: 'crop' },
@@ -116,7 +116,7 @@ function showTab(id) {
 $('sidebar-nav').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.tab) showTab(b.dataset.tab);
+    if (b.dataset.tab) { if (activeTab !== 'tab-result' || keepEdits()) showTab(b.dataset.tab); }
     else if (b.dataset.action === 'reset') resetAll();
     else openAi();
 });
@@ -146,9 +146,8 @@ let resizeTimer;
 window.addEventListener('resize', () => {
     fitZoom();
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {   // 답안지 자르기 화면과 그래프는 크기가 정해진 뒤 다시 그린다
+    resizeTimer = setTimeout(() => {   // 답안지 자르기 화면은 크기가 정해진 뒤 다시 그린다
         if (currentPage && activeTab === 'tab-crop') loadPage(currentPage);
-        if (activeTab === 'tab-stats') renderStats();
     }, 250);
 });
 
@@ -227,9 +226,10 @@ function setWork(work) {
         stuList = students.map(st => ({ ...st, results: st.results || {} }));
         currentPage = null;
     }
-    const design = work.designSettings || work.마크설정 || {};
+    const design = { markX: 0, markY: 0, ...(work.designSettings || work.마크설정) };   // 옮긴 적 없는 예전 파일은 제자리에 둔다
     for (const key in designSettings) if (!isNaN(parseFloat(design[key]))) designSettings[key] = parseFloat(design[key]);
-    curQ = cropQ = viewQ = viewS = 0;
+    for (const [key] of DESIGN) designSettings[key] = SIZES[sizeStep(key)][1];   // 예전에 0.1배씩 정한 크기는 가장 가까운 단계로 바꾼다
+    curQ = cropQ = viewQ = viewS = cardAt = 0;
     renderAll();
 }
 
@@ -321,7 +321,7 @@ function renderRuleForm() {
     fillBox($('q-model'), q.model);
     renderRules();
     $('q-model').scrollTop = $('rule-area').scrollTop = 0;
-    drawBubble();
+    drawRuleBubble();
 }
 
 function selectQ(i) {
@@ -332,20 +332,24 @@ function selectQ(i) {
 }
 
 // 말풍선 테두리와 꼬리를 한 줄로 이어 그린다. 선이 번지지 않게 화면의 실제 점 크기에 맞춘다.
-// 꼬리는 고른 문항을 가리키고, 목록을 내려 그 문항이 말풍선 옆을 벗어나면 그리지 않는다.
-function drawBubble() {
-    const row = $('q-list').children[curQ].getBoundingClientRect(), box = $('rule-bubble').getBoundingClientRect();
+// 꼬리는 목록(list)에서 고른 줄(row)을 가리킨다. 고른 줄이 없거나, 목록을 내려 그 줄이 안 보이면 그리지 않는다.
+function drawBubble(bubble, list, row) {
+    const box = bubble.getBoundingClientRect(), svg = bubble.querySelector('.bubble-line');
     if (!box.width) return;
+    const area = list.getBoundingClientRect(), at = row?.getBoundingClientRect(), middle = at ? at.top + at.height / 2 : -1;
     const s = pageZoom() * devicePixelRatio, line = Math.max(1, Math.floor(s)), o = line / 2, R = 18 * s;
     const W = Math.round(box.width * devicePixelRatio), H = Math.round(box.height * devicePixelRatio);
-    const y = (row.top + row.height / 2 - box.top) * devicePixelRatio, n = (...v) => v.map(x => x * s).join(' ');
-    const tail = y > R + 17 * s && y < H - R - 17 * s
+    const y = (middle - box.top) * devicePixelRatio, n = (...v) => v.map(x => x * s).join(' ');
+    const tail = middle > area.top && middle < area.bottom && y > R + 17 * s && y < H - R - 17 * s
         ? `V${y + 17 * s}c${n(0, -8.5, -5.5, -11, -12.5, -14.4)}q${n(-5.35, -2.6, 0, -5.2)}c${n(7, -3.4, 12.5, -5.9, 12.5, -14.4)}` : '';
-    $('bubble-line').setAttribute('viewBox', `0 0 ${W} ${H}`);
-    $('bubble-line').style.strokeWidth = line;
-    $('bubble-line').firstElementChild.setAttribute('d', `M${o + R} ${o}H${W - o - R}a${R} ${R} 0 0 1 ${R} ${R}V${H - o - R}a${R} ${R} 0 0 1 ${-R} ${R}H${o + R}a${R} ${R} 0 0 1 ${-R} ${-R}${tail}V${o + R}a${R} ${R} 0 0 1 ${R} ${-R}Z`);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.strokeWidth = line;
+    svg.firstElementChild.setAttribute('d', `M${o + R} ${o}H${W - o - R}a${R} ${R} 0 0 1 ${R} ${R}V${H - o - R}a${R} ${R} 0 0 1 ${-R} ${R}H${o + R}a${R} ${R} 0 0 1 ${-R} ${-R}${tail}V${o + R}a${R} ${R} 0 0 1 ${R} ${-R}Z`);
 }
-new ResizeObserver(() => { if (qData.length) drawBubble(); }).observe($('rule-bubble'));
+const drawRuleBubble = () => drawBubble($('rule-bubble'), $('score-list'), $('q-list').children[curQ]);
+const drawResultBubble = () => drawBubble($('result-bubble'), $('result-list'), $('result-list').querySelector('.active'));
+new ResizeObserver(drawRuleBubble).observe($('rule-bubble'));
+new ResizeObserver(drawResultBubble).observe($('result-bubble'));
 
 function setScore(i, value) {
     qData[i].max_score = Math.max(0, parseInt(value) || 0);
@@ -436,11 +440,11 @@ const MATH_KEYS = [
 const ruleBoxes = () => [...$('rule-area').querySelectorAll('.math-box')];
 let chipNow = null;   // 수식 편집기로 고치는 중인 조각
 
-// 모범 답안 칸의 공책 줄은 28px 간격이다. 시그마처럼 키 큰 수식은 위아래를 띄워 그 줄의 높이가 28의 배수가 되게 한다.
+// 공책 줄(.lined)은 28px 간격이다. 시그마처럼 키 큰 수식은 위아래를 띄워 그 줄의 높이가 28의 배수가 되게 한다.
 // 글자 밑선은 화면 배율에 따라 칸 위에서 18px쯤(17~19)이다. 키 큰 수식이 있는 줄은 밑선이 어디든 합이 딱 맞게 17이나 19로 잡는다.
 const fitLines = new ResizeObserver(list => {
     for (const { target: chip } of list) {
-        const strut = chip.matches('#q-model .math-chip') && [...chip.querySelectorAll('.strut')].at(-1);
+        const strut = chip.matches('.lined .math-chip') && [...chip.querySelectorAll('.strut')].at(-1);
         if (!strut) continue;
         const z = pageZoom(), box = chip.getBoundingClientRect(), more = px => 28 * Math.ceil(Math.max(0, px) / 28);
         const down = (box.bottom - strut.getBoundingClientRect().bottom) / z - (parseFloat(getComputedStyle(strut).verticalAlign) || 0), up = box.height / z - down;
@@ -449,6 +453,7 @@ const fitLines = new ResizeObserver(list => {
         chip.style.marginBottom = above || below ? `${28 - base + below - down}px` : '';
     }
 });
+const fitChips = area => area.querySelectorAll('.math-chip').forEach(chip => fitLines.observe(chip));   // 글자(HTML)로 넣은 수식용
 
 function mathChip(tex) {
     const chip = Object.assign(document.createElement('span'), { className: 'math-chip', contentEditable: 'false' });
@@ -953,7 +958,7 @@ async function testGrade() {
         const r = data.results[0];
         box.innerHTML = `<div class="flex items-baseline gap-2 mb-2"><span class="mr-auto font-semibold text-stone">${esc(st.name)}</span>
                 <b class="text-[26px] leading-none font-extrabold">${r.score === '보류' ? '보류' : `${r.score}점`}</b><span class="font-semibold text-stone">/ ${q.max_score}점</span></div>
-            <b>판독된 문장</b><p class="mb-3">${markWords(r.ocr_text, r)}</p><b>채점 근거</b><p>${markWords(r.reason)}</p>`;
+            <b>판독 문장</b><p class="mb-3">${markWords(r.ocr_text, r)}</p><b>채점 근거</b><p>${markWords(r.reason)}</p>`;
     } catch (e) {
         if (job === testJob) box.innerHTML = `<div class="empty text-coral">채점하지 못했습니다.<br>${esc(e.message)}</div>`;
     }
@@ -995,14 +1000,22 @@ function openBatch() {
 }
 
 function pickBatch() {
-    $('batch-count').textContent = stuList.length;
     $('batch-questions').innerHTML = qData.map((q, j) => `
-        <label class="flex items-center gap-2.5 px-3 py-2 border border-surface-200 rounded-lg font-semibold ${q.cropData ? 'cursor-pointer' : 'opacity-50'}">
+        <label class="flex items-center gap-2.5 px-3 py-2 border border-surface-200 rounded-lg font-semibold whitespace-nowrap ${q.cropData ? 'cursor-pointer' : 'opacity-50'}">
             <input type="checkbox" value="${j}" ${q.cropData ? 'checked' : 'disabled'} class="chk-custom">${q.title}
-            <span class="ml-auto text-[12px] text-stone">${q.cropData ? `${stuList.filter(st => isScored(st.results[j])).length} / ${stuList.length}명 채점됨` : '답안 영역 없음'}</span>
+            <span class="ml-auto text-[12px] text-stone">${q.cropData ? `${stuList.filter(st => isScored(st.results[j])).length} / ${stuList.length}명` : '답안 영역 없음'}</span>
         </label>`).join('');
     $('batch-exist').classList.toggle('hidden', !activeQs().some(j => stuList.some(st => isScored(st.results[j]))));
+    syncBatchAll();
     openModal('modal-batch');
+    $('batch-questions').scrollTop = 0;
+}
+
+// 문항을 다 골랐으면 [전체 선택]에 체크를, 일부만 골랐으면 가로줄을 보인다
+function syncBatchAll() {
+    const boxes = [...$('batch-questions').querySelectorAll('input:enabled')], on = boxes.filter(b => b.checked).length;
+    $('batch-all').checked = on === boxes.length;
+    $('batch-all').indeterminate = on > 0 && on < boxes.length;
 }
 
 function startBatch() {
@@ -1033,7 +1046,7 @@ async function runGrading(tasks) {
     if ($('result-detail').contains(chipNow || document.activeElement)) { renderProgress(); renderResultList(); }   // 고치던 글을 지우지 않게
     else renderResults();
     const left = checkList().length;
-    toast(left ? `채점이 끝났습니다. [확인 필요]에 ${left}개가 있습니다.` : '채점이 끝났습니다.');
+    toast(left ? `채점이 끝났습니다. [점검]에 ${left}개가 있습니다.` : '채점이 끝났습니다.');
 }
 
 // 한 학생의 문항들을 한 번에 채점한다. AI 한도가 차거나 로그인이 풀리면 멈추고 false → [이어서 채점] 때 이 학생부터 다시 한다.
@@ -1086,8 +1099,9 @@ function onGradeClick() {
 function renderProgress() {
     const qs = activeQs(), total = run?.total ?? stuList.length * qs.length;
     const done = run?.done ?? sum(stuList.map(st => qs.filter(j => isScored(st.results[j])).length));
-    $('run-text').textContent = total ? `${done} / ${total}개` : '대기 중';
-    $('run-bar').style.width = `${total ? done / total * 100 : 0}%`;
+    const percent = total ? done / total * 100 : 0, text = total ? `<span>${Math.floor(percent)}%</span><span>${done} / ${total}</span>` : '<span>대기 중</span>';
+    const layer = 'absolute inset-0 flex items-center justify-between px-2.5';   // 같은 글자를 두 겹 놓고, 파란 겹은 찬 만큼만 보여 준다
+    $('run-bar').innerHTML = `<div class="${layer}">${text}</div><div aria-hidden="true" class="${layer} bg-[#2563EB] text-white" style="clip-path:inset(0 ${100 - percent}% 0 0)">${text}</div>`;
     $('btn-grade').innerHTML = run && !run.paused ? `${icon('pause')}잠시 멈춤` : `<svg class="text-[#FACC15]"><use href="#i-play"/></svg>${run ? '이어서 채점' : done && done < total ? '남은 답안 채점' : '전체 채점 시작'}`;
     $('btn-stop').classList.toggle('hidden', !run);
 }
@@ -1104,8 +1118,9 @@ function resetResults() {
 }
 
 // ── 채점 결과 ─────────────────────────────────────────────────────────
-let view = 'Q';          // Q 문항별, S 학생별, C 확인 필요
+let view = 'Q';          // Q 문항별, S 학생별, C 점검
 let viewQ = 0, viewS = 0, classFilter = '';
+let cardAt = 0;          // 하나씩 볼 때(ui.oneByOne) 몇 번째 답안인지
 
 const inClass = (st, name) => !name || st.class === name;
 const shownStudents = () => stuList.filter(st => inClass(st, classFilter));
@@ -1113,8 +1128,45 @@ const checkList = () => shownStudents().flatMap(st => activeQs().filter(j => nee
 
 $('view-toggle').addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (b) { view = b.dataset.view; renderResults(); }
+    if (b && keepEdits()) { view = b.dataset.view; cardAt = 0; renderResults(); }
 });
+
+// 지금 보기에 나올 답안들
+function viewCards() {
+    if (view === 'Q') return activeQs().includes(viewQ) ? shownStudents().map(st => ({ st, j: viewQ })) : [];
+    if (view === 'S') return stuList[viewS] ? activeQs().map(j => ({ st: stuList[viewS], j })) : [];
+    return checkList();
+}
+const cardId = (st, j) => `${stuList.indexOf(st)}-${j}`;
+const findCard = id => $('result-detail').querySelector(`[data-card="${id}"]`);
+
+// [모아 보기]와 [하나씩 보기]를 바꾼다. 보고 있던 답안은 그대로 이어서 보여 준다.
+$('page-mode').addEventListener('click', e => {
+    const one = e.target.closest('button')?.dataset.one, detail = $('result-detail');
+    if (one === undefined || !!one === !!ui.oneByOne || !keepEdits()) return;
+    if (one) cardAt = [...detail.children].findIndex(c => c.getBoundingClientRect().bottom > detail.getBoundingClientRect().top + 40);
+    setUi({ oneByOne: !!one });
+    renderResults();
+    if (!one) detail.children[cardAt]?.scrollIntoView({ block: 'start' });
+});
+
+function turnPage(by) {
+    if (!keepEdits()) return;
+    cardAt += by;
+    renderResults();
+}
+
+// 몇 번째 답안인지 적는다. 채점 중에 [점검]이 늘거나 줄어도 보고 있는 답안을 기준으로 다시 센다.
+function renderPager() {
+    const cards = viewCards(), shown = $('result-detail').querySelector('.result')?.dataset.card;
+    const now = cards.findIndex(({ st, j }) => cardId(st, j) === shown);
+    if (ui.oneByOne && now >= 0) cardAt = now;
+    const [prev, text, next] = $('pager').children;
+    $('pager').classList.toggle('hidden', !ui.oneByOne || !cards.length);
+    text.textContent = `${cardAt + 1} / ${cards.length}`;
+    prev.disabled = cardAt <= 0;
+    next.disabled = cardAt >= cards.length - 1;
+}
 
 function renderClassOptions() {
     const names = [...new Set(stuList.map(st => st.class))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
@@ -1133,38 +1185,42 @@ function renderResults() {
     const students = shownStudents(), qs = activeQs();
     if (!qs.includes(viewQ)) viewQ = qs[0] ?? 0;
     if (!students.includes(stuList[viewS])) viewS = Math.max(0, stuList.indexOf(students[0]));
-    renderResultList();
 
-    let cards = [], title = '';
-    if (view === 'Q') { title = qs.length ? qData[viewQ].title : '문항별'; cards = qs.length ? students.map(st => ({ st, j: viewQ })) : []; }
-    if (view === 'S') { title = stuList[viewS]?.name || '학생별'; cards = stuList[viewS] ? qs.map(j => ({ st: stuList[viewS], j })) : []; }
-    if (view === 'C') { title = '확인 필요'; cards = checkList(); }
-    $('result-title').textContent = title;
+    let cards = viewCards();
+    cardAt = Math.max(0, Math.min(cardAt, cards.length - 1));
+    if (ui.oneByOne) cards = cards.slice(cardAt, cardAt + 1);
+    document.querySelectorAll('#page-mode button').forEach(b => b.classList.toggle('active', !!b.dataset.one === !!ui.oneByOne));
+    $('result-title').textContent = { Q: '', S: stuList[viewS]?.name || '학생별', C: '점검' }[view];
     $('result-detail').innerHTML = cards.map(({ st, j }) => cardHtml(st, j)).join('') || emptyResult();
+    fitChips($('result-detail'));
     $('result-detail').scrollTop = 0;
+    renderResultList();
+    if (view === 'C') $('result-list').querySelector('.active')?.scrollIntoView({ block: 'nearest' });
 }
 
-const emptyResult = () => `<div class="empty m-auto !text-[15px]">${view === 'C' && hasResults() ? '확인할 답안이 없습니다.' : '아직 결과가 없습니다.<br>[답안 영역]에서 답안을 불러오고 영역을 정한 뒤 채점해 주세요.'}</div>`;
+const emptyResult = () => `<div class="empty m-auto !text-[15px]">${view === 'C' && hasResults() ? '점검할 답안이 없습니다.' : '아직 결과가 없습니다.<br>[답안 영역]에서 답안을 불러오고 영역을 정한 뒤 채점해 주세요.'}</div>`;
 
 function renderResultList() {
+    renderPager();
     const checks = checkList();
     $('check-count').textContent = checks.length;
     $('check-count').classList.toggle('hidden', !checks.length);
     if (view === 'C') {
-        $('result-list').innerHTML = checks.map(({ st, j }) =>
-            `<div class="row" onclick="goCard($('result-detail').querySelector('[data-card=&quot;${stuList.indexOf(st)}-${j}&quot;]'))">${esc(st.name)}<span class="text-[11.5px] opacity-75">${qData[j].title}</span></div>`).join('');
+        $('result-list').innerHTML = checks.map(({ st, j }, n) =>
+            `<div class="row ${ui.oneByOne && n === cardAt ? 'active' : ''}" onclick="goCheck('${cardId(st, j)}')">${esc(st.name)}<span class="text-[11.5px] opacity-75">${qData[j].title}</span></div>`).join('');
     } else if (view === 'Q') {
         $('result-list').innerHTML = activeQs().map(j => {
             const done = shownStudents().filter(st => isScored(st.results[j])).length;
-            return `<div class="row ${j === viewQ ? 'active' : ''}" onclick="viewQ = ${j}; renderResults()">${qData[j].title}<span class="text-[11.5px] opacity-75">${done} / ${shownStudents().length}</span></div>`;
+            return `<div class="row ${j === viewQ ? 'active' : ''}" onclick="if (keepEdits()) { viewQ = ${j}; renderResults(); }">${qData[j].title}<span class="text-[11.5px] opacity-75">${done} / ${shownStudents().length}</span></div>`;
         }).join('') || '<div class="empty">답안 영역을 정한 문항이 없습니다.</div>';
     } else {
         $('result-list').innerHTML = shownStudents().map(st => {
             const i = stuList.indexOf(st), held = Object.values(st.results).some(r => r.score === '보류');
             const badge = held ? '<span class="badge badge-red">보류</span>' : `<span class="badge">${isDone(st) ? `${finalScore(st)}점` : '대기'}</span>`;
-            return `<div class="row ${i === viewS ? 'active' : ''}" onclick="viewS = ${i}; renderResults()">${esc(st.name)}${badge}</div>`;
+            return `<div class="row ${i === viewS ? 'active' : ''}" onclick="if (keepEdits()) { viewS = ${i}; renderResults(); }">${esc(st.name)}${badge}</div>`;
         }).join('') || '<div class="empty">학생이 없습니다.</div>';
     }
+    drawResultBubble();
 }
 // 채점 중에 목록을 계속 새로 그리면 누르는 순간 바뀌어 클릭이 안 먹으므로 천천히 그린다
 let listTimer = null;
@@ -1175,30 +1231,31 @@ function renderResultListSoon() {
 const safeImage = url => /^\/(crop|uploads)\/[\w.%-]+(\?[\w.=&%-]*)?$/.test(url || '') ? esc(url) : '';
 
 function cardHtml(st, j) {
-    const i = stuList.indexOf(st), q = qData[j], r = st.results[j];
+    const i = stuList.indexOf(st), q = qData[j], r = st.results[j], one = ui.oneByOne;   // 하나씩 볼 때는 그림과 글 칸을 화면에 꽉 차게 키운다
     const name = view === 'Q' ? st.name : view === 'S' ? q.title : `${st.name} · ${q.title}`;
-    if (!r) return `<div class="result flex items-center justify-between px-4 py-2.5 rounded-lg border border-surface-200 font-semibold" data-card="${i}-${j}"><b>${esc(name)}</b>
+    if (!r) return `<div class="result flex items-center justify-between font-semibold" data-card="${i}-${j}"><b>${esc(name)}</b>
         <span class="flex items-center gap-2 text-stone text-[12px]">대기 중<button onclick="gradeByHand(${i}, ${j})" class="btn btn-line btn-sm">직접 채점</button></span></div>`;
-    const image = safeImage(r.cropped_image);
+    const image = safeImage(r.cropped_image), size = one ? 'lined min-h-[5.6rem] text-[14px]' : 'p-2.5 [align-content:safe_center] min-h-[4rem] max-h-40 text-[12.5px]';
     return `
-        <article class="result rounded-xl border border-surface-200 p-4" data-card="${i}-${j}">
-            <div class="flex items-center gap-2 mb-2.5">
-                <b class="text-[14px]">${esc(name)}</b>
-                <span class="badge">${r.checked ? '교사 확인' : 'AI 채점'}</span>
+        <article class="result ${one ? 'grow shrink-0 flex flex-col' : ''}" data-card="${i}-${j}">
+            <div class="flex items-center gap-2">
+                <b class="card-name">${esc(name)}</b>
+                ${r.edited ? '<span class="badge">수정됨</span>' : ''}
                 ${r.score === '보류' ? '<span class="badge badge-red">보류</span>' : ''}
                 ${isOver(r, j) ? '<span class="badge badge-red">배점 초과</span>' : ''}
                 ${!r.checked && r.ambiguous?.length ? '<span class="badge badge-yellow">애매한 글자</span>' : ''}
-                <span class="ml-auto text-[12px] font-semibold text-stone">배점 ${q.max_score}점</span>
             </div>
-            ${image ? `<img src="${image}" alt="${esc(name)} 답안" loading="lazy" onclick="openZoom(this.getAttribute('src'))" style="aspect-ratio:auto ${+q.cropData.width}/${+q.cropData.height}" class="cursor-zoom-in w-full max-h-48 object-contain rounded-lg border border-surface-200 bg-surface-50">` : '<div class="empty bg-surface-50 rounded-lg">답안 그림이 없습니다.</div>'}
-            <div class="flex gap-3 mt-3 items-stretch" onkeydown="cardKey(event, ${i}, ${j})">
-                <label class="flex-1 min-w-0 flex flex-col text-[12px] font-bold text-stone">판독된 문장
-                    <div contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="판독된 문장" class="r-ocr math-box fld mt-1 p-2.5 flex-1 min-h-[5rem] max-h-28 overflow-y-auto text-[12.5px] text-text-main">${markWords(r.ocr_text, r)}</div></label>
-                <label class="flex-1 min-w-0 flex flex-col text-[12px] font-bold text-stone">채점 근거
-                    <div contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="채점 근거" class="r-reason math-box fld mt-1 p-2.5 flex-1 min-h-[5rem] max-h-28 overflow-y-auto text-[12.5px] text-text-main">${markWords(r.reason)}</div></label>
-                <label class="w-[84px] shrink-0 flex flex-col text-[12px] font-bold text-stone text-center">점수
-                    <input type="text" value="${esc(r.score)}" class="r-score fld mt-1 flex-1 min-h-0 w-full text-center font-bold text-[19px]" style="${isScored(r) ? '' : 'color:rgb(var(--coral))'}"></label>
-                <button onclick="saveResult(${i}, ${j})" class="btn btn-main mt-[1.45rem] px-4">${view === 'C' ? '확인' : '저장'}</button>
+            ${image ? `<img src="${image}" alt="${esc(name)} 답안" loading="lazy" onclick="openZoom(this.getAttribute('src'))" style="aspect-ratio:auto ${+q.cropData.width}/${+q.cropData.height}" class="cursor-zoom-in w-full ${one ? 'max-h-[calc(var(--vh)*40)]' : 'max-h-48'} object-contain rounded-lg rounded-tl-none border border-[#8A8A8A] bg-[#B5B5B5]">` : '<div class="empty bg-white rounded-lg rounded-tl-none">답안 그림이 없습니다.</div>'}
+            <div class="grid grid-cols-[minmax(0,1fr)_108px] gap-x-3 gap-y-2.5 mt-3 ${one ? 'grow grid-rows-[1fr_auto]' : ''}" onkeydown="cardKey(event, ${i}, ${j})">
+                <label class="${one ? 'col-span-2' : ''} flex flex-col text-[12px] font-bold text-text-main">판독 문장
+                    <div contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="판독 문장" class="r-ocr math-box fld mt-1 flex-1 overflow-y-auto text-text-main ${size}">${markWords(r.ocr_text, r)}</div></label>
+                <label class="row-start-2 flex flex-col text-[12px] font-bold text-text-main">채점 근거
+                    <div contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="채점 근거" class="r-reason math-box fld mt-1 flex-1 overflow-y-auto text-text-main ${size}">${markWords(r.reason)}</div></label>
+                <div class="${one ? 'col-start-2 row-start-2 flex flex-col gap-2.5' : 'contents'}">
+                <label class="col-start-2 row-start-1 flex flex-col text-[12px] font-bold text-text-main"><span class="flex gap-1.5 whitespace-nowrap"><span class="w-[64px] text-center">점수</span>/ 배점</span>
+                    <span class="mt-1 ${one ? 'h-[4.4rem]' : 'flex-1 max-h-[5.6rem]'} flex items-center gap-1.5 text-[14px] text-stone whitespace-nowrap"><input type="text" value="${esc(r.score)}" aria-label="점수, 배점 ${q.max_score}점" class="r-score fld self-stretch w-[64px] text-center font-bold text-[19px]" style="${isScored(r) ? '' : 'color:rgb(var(--coral))'}">/ ${q.max_score}</span></label>
+                <button onclick="saveResult(${i}, ${j})" class="col-start-2 row-start-2 btn btn-main flex-col !gap-0.5 !text-[15px] ${one ? 'h-[4.4rem]' : 'mt-[calc(18px+.25rem)] max-h-[5.6rem]'}">${view === 'C' ? '확인' : '저장'}<span class="text-[10.5px] opacity-75">ENTER</span></button>
+                </div>
             </div>
         </article>`;
 }
@@ -1206,15 +1263,18 @@ function cardHtml(st, j) {
 // 카드 하나만 새로 그린다. 다른 카드에서 고치던 글이 날아가지 않게 하려는 것이다.
 function refreshCard(st, j) {
     if (activeTab !== 'tab-result') return;
-    const detail = $('result-detail'), old = detail.querySelector(`[data-card="${stuList.indexOf(st)}-${j}"]`);
+    const detail = $('result-detail'), old = findCard(cardId(st, j));
     if (view === 'C' && !needsCheck(st.results[j], j)) {
         old?.remove();
-        if (!detail.querySelector('.result')) detail.innerHTML = emptyResult();
+        if (detail.querySelector('.result')) return;
+        if (old) renderResults();   // 하나씩 보던 중이면 다음 답안이 나온다
+        else detail.innerHTML = emptyResult();
         return;
     }
     const fresh = Object.assign(document.createElement('div'), { innerHTML: cardHtml(st, j) }).firstElementChild;
+    fitChips(fresh);
     if (old) { if (old.contains(chipNow || document.activeElement) && run) return; old.replaceWith(fresh); }
-    else if (view === 'C' && inClass(st, classFilter)) { detail.querySelector('.empty')?.remove(); detail.append(fresh); }
+    else if (view === 'C' && inClass(st, classFilter) && !(ui.oneByOne && detail.querySelector('.result'))) { detail.querySelector('.empty')?.remove(); detail.append(fresh); }
 }
 
 function gradeByHand(i, j) {
@@ -1222,7 +1282,7 @@ function gradeByHand(i, j) {
     st.results[j] = { score: '보류', reason: '', ocr_text: '', wrong: [], ambiguous: [], cropped_image: cropUrl(st, qData[j]) };
     refreshCard(st, j);
     renderResultList();
-    $('result-detail').querySelector(`[data-card="${i}-${j}"] .r-score`)?.select();
+    findCard(`${i}-${j}`)?.querySelector('.r-score')?.select();
     autosave();
 }
 
@@ -1235,21 +1295,47 @@ function cardKey(e, i, j) {
     }
 }
 
-function saveResult(i, j) {
-    const card = $('result-detail').querySelector(`[data-card="${i}-${j}"]`), r = stuList[i].results[j], max = qData[j].max_score;
-    const raw = card.querySelector('.r-score').value.trim();
-    if (raw !== '보류' && !(/^\d+$/.test(raw) && +raw <= max)) {
+// 카드에 지금 적혀 있는 점수와 글. changed는 저장된 것과 달라졌는지
+function readCard(card) {
+    const [i, j] = card.dataset.card.split('-'), r = stuList[i].results[j], raw = card.querySelector('.r-score').value.trim();
+    const text = name => boxText(card.querySelector(name)).trim();
+    const now = { score: /^\d+$/.test(raw) ? +raw : raw, reason: text('.r-reason'), ocr_text: text('.r-ocr') };
+    return { r, now, max: qData[j].max_score, changed: Object.keys(now).some(k => String(now[k]) !== String(r[k] ?? '').replace(/\r/g, '').trim()) };
+}
+
+// 카드에 적힌 것을 저장한다. 점수가 잘못됐으면 알리고 false. 그대로 저장만 했으면 [수정됨]이 아니다.
+function storeCard(card) {
+    const { r, now, max, changed } = readCard(card);
+    if (now.score !== '보류' && !(typeof now.score === 'number' && now.score <= max)) {
         card.querySelector('.r-score').select();
-        return toast(`점수 칸에는 0부터 ${max}까지의 정수나 '보류'만 넣을 수 있습니다.`, 'error');
+        toast(`점수 칸에는 0부터 ${max}까지의 정수나 '보류'만 넣을 수 있습니다.`, 'error');
+        return false;
     }
-    Object.assign(r, { score: raw === '보류' ? raw : +raw, reason: boxText(card.querySelector('.r-reason')).trim(), ocr_text: boxText(card.querySelector('.r-ocr')).trim(), checked: raw !== '보류' });
-    const next = card.nextElementSibling;
+    Object.assign(r, now, { checked: now.score !== '보류', edited: r.edited || changed });
+    autosave();
+    return true;
+}
+
+// 화면을 넘기기 전에, 고치고 [저장]을 안 누른 카드를 저장한다. 점수가 잘못된 카드가 있으면 false → 넘기지 않는다.
+const keepEdits = () => [...$('result-detail').querySelectorAll('article.result')].every(card => !readCard(card).changed || storeCard(card));
+
+function saveResult(i, j) {
+    if (!storeCard(findCard(`${i}-${j}`))) return;
+    toast('저장했습니다.');
+    document.activeElement.blur();   // 채점 중에는 커서가 든 카드를 새로 그리지 않으므로, 저장한 카드에서는 커서를 뺀다
     refreshCard(stuList[i], j);
     renderResultList();
     renderProgress();
-    autosave();
-    toast('저장했습니다.');
-    goCard(next);
+}
+
+// [점검] 목록에서 고른 답안을 보여 준다
+function goCheck(id) {
+    if (ui.oneByOne) {
+        if (!keepEdits()) return;
+        cardAt = viewCards().findIndex(({ st, j }) => cardId(st, j) === id);
+        renderResults();
+    }
+    goCard(findCard(id));
 }
 
 // 답안 카드를 화면 가운데로 데려와 점수를 바로 고칠 수 있게 한다
@@ -1284,89 +1370,35 @@ function openZoom(url) {
 
 // ── 채점 통계 ─────────────────────────────────────────────────────────
 let statsFilter = '';
-const charts = {};
 const average = list => list.length ? sum(list) / list.length : 0;
 const round1 = n => Math.round(n * 10) / 10;
 
-// 막대 끝에 값을 적는다
-const barLabels = {
-    id: 'barLabels',
-    afterDatasetsDraw(chart) {
-        const { ctx, options } = chart, flat = options.indexAxis === 'y';
-        ctx.save();
-        ctx.font = "700 11px 'Pretendard Variable'";
-        ctx.fillStyle = '#1E293B';
-        ctx.textAlign = flat ? 'left' : 'center';
-        ctx.textBaseline = flat ? 'middle' : 'bottom';
-        chart.getDatasetMeta(0).data.forEach((bar, n) => {
-            const v = chart.data.datasets[0].data[n];
-            if (v) ctx.fillText(`${v}${options.unit}`, bar.x + (flat ? 6 : 0), bar.y - (flat ? 0 : 4));
-        });
-        ctx.restore();
-    },
-};
-
-function drawBars(id, labels, values, { flat = false, unit = '', max, tipText }) {
-    charts[id]?.destroy();
-    const valueAxis = { beginAtZero: true, max, grace: max ? 0 : '12%', grid: { color: '#E2E8F0' }, border: { display: false }, ticks: { color: '#4A5565', precision: 0, maxTicksLimit: 6 } };
-    const nameAxis = { grid: { display: false }, border: { color: '#94A3B8' }, ticks: { color: '#4A5565', autoSkip: false } };
-    charts[id] = new Chart($(id), {
-        type: 'bar',
-        data: { labels, datasets: [{ data: values, backgroundColor: '#2563EB', hoverBackgroundColor: '#1D4ED8', borderRadius: 4, maxBarThickness: 26, categoryPercentage: .8 }] },
-        options: {
-            indexAxis: flat ? 'y' : 'x', unit, maintainAspectRatio: false, animation: false,
-            devicePixelRatio: Math.max(1, devicePixelRatio * pageZoom()),
-            font: { family: "'Pretendard Variable'", size: 11 },
-            layout: { padding: flat ? { right: 34 } : { top: 4 } },
-            interaction: { mode: 'index', axis: flat ? 'y' : 'x', intersect: false },
-            scales: flat ? { x: valueAxis, y: nameAxis } : { x: nameAxis, y: valueAxis },
-            plugins: { legend: { display: false }, tooltip: { displayColors: false, backgroundColor: '#1E293B', callbacks: { title: () => '', label: c => tipText(c.dataIndex) } } },
-        },
-        plugins: [barLabels],
-    });
-}
-
 function renderStats() {
-    const qs = activeQs(), target = stuList.filter(st => inClass(st, statsFilter)), done = target.filter(isDone);
+    const qs = activeQs(), done = stuList.filter(st => inClass(st, statsFilter) && isDone(st));
     $('stats-body').classList.toggle('hidden', !done.length);
     $('stats-empty').classList.toggle('hidden', !!done.length);
     if (!done.length) return;
 
-    const scores = done.map(finalScore), full = baseScore + sum(qs.map(j => qData[j].max_score));
-    $('stats-tiles').innerHTML = [['평균', round1(average(scores)), '점'], ['최고', Math.max(...scores), '점'], ['최저', Math.min(...scores), '점'], ['채점 끝난 학생', `${done.length} / ${target.length}`, '명']].map(([name, value, unit]) => `
-        <div class="rounded-xl border border-surface-200 bg-surface-50 px-5 py-3"><div class="text-[12px] font-semibold text-stone">${name}</div><div class="text-[24px] font-bold leading-tight">${value}<span class="text-[13px] font-semibold text-stone ml-0.5">${unit}</span></div></div>`).join('');
-
-    // 기본 점수부터 만점까지를 열 칸 이하로 나눈다. 마지막 칸에는 만점도 넣는다.
-    const step = [1, 2, 5, 10, 20, 50].find(n => (full - baseScore) / n <= 10) || 100, from = Math.floor(baseScore / step) * step;
-    const counts = Array(Math.max(1, Math.ceil((full - from) / step))).fill(0), last = counts.length - 1;
-    scores.forEach(s => counts[Math.min(last, Math.floor((s - from) / step))]++);
-    const ranges = counts.map((_, n) => n === last || step > 1 ? `${from + n * step}~${n === last ? full : from + (n + 1) * step - 1}` : `${from + n}`);
-    drawBars('chart-dist', ranges, counts, { tipText: n => `${ranges[n]}점: ${counts[n]}명` });
-
-    const classes = [...$('print-class').options].map(o => ({ name: o.value, all: stuList.filter(st => st.class === o.value) }))
-        .map(c => ({ ...c, scores: c.all.filter(isDone).map(finalScore) }));
-    const shown = classes.filter(c => c.scores.length);
-    drawBars('chart-class', shown.map(c => c.name), shown.map(c => round1(average(c.scores))), { flat: true, max: full, tipText: n => `${shown[n].name} 평균 ${round1(average(shown[n].scores))}점 (${shown[n].scores.length}명)` });
-
+    const classes = [...$('print-class').options].map(o => ({ name: o.value, scores: stuList.filter(st => st.class === o.value && isDone(st)).map(finalScore) }));
     const perQ = qs.map(j => {
         const got = done.map(st => st.results[j].score), max = qData[j].max_score;
         return { title: qData[j].title, max, avg: average(got), rate: max ? average(got) / max * 100 : 0, perfect: got.filter(s => s === max).length / got.length * 100 };
     });
-    drawBars('chart-q', perQ.map(p => p.title), perQ.map(p => Math.round(p.rate)), { flat: true, unit: '%', max: 100, tipText: n => `평균 ${round1(perQ[n].avg)}점 / ${perQ[n].max}점 (${Math.round(perQ[n].rate)}%)` });
-
     const row = cells => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
-    $('stats-class').innerHTML = classes.map(({ name, all, scores: s }) =>
-        row([esc(name), `${s.length} / ${all.length}명`, ...(s.length ? [`${round1(average(s))}점`, `${Math.max(...s)}점`, `${Math.min(...s)}점`] : ['-', '-', '-'])])).join('');
-    $('stats-q').innerHTML = perQ.map(p => row([p.title, `${p.max}점`, `${round1(p.avg)}점`, `${Math.round(p.rate)}%`, `${Math.round(p.perfect)}%`])).join('');
+    $('stats-class').innerHTML = classes.map(({ name, scores: s }) =>
+        row([esc(name), ...(s.length ? [`${round1(average(s))}점`, `${Math.max(...s)}점`, `${Math.min(...s)}점`] : ['-', '-', '-'])])).join('');
+    $('stats-q').innerHTML = perQ.map(p => row([p.title, `${round1(p.avg)}점`, `${p.max}점`, `${Math.round(p.rate)}%`, `${Math.round(p.perfect)}%`])).join('');
 }
 
 // ── 인쇄·엑셀 ─────────────────────────────────────────────────────────
 const DESIGN = [['circleSize', '정답 동그라미'], ['triangleSize', '부분 점수 세모'], ['slashSize', '오답 빗금'], ['scoreSize', '총점 글자']];
+const SIZES = [['아주 작게', .6], ['작게', .8], ['보통', 1], ['크게', 1.3], ['아주 크게', 1.6]];   // 채점 표시 크기 다섯 단계
+const sizeStep = key => SIZES.reduce((best, [, size], n) => Math.abs(size - designSettings[key]) < Math.abs(SIZES[best][1] - designSettings[key]) ? n : best, 0);
 
 function openDesign() {
     $('design-sliders').innerHTML = DESIGN.map(([key, name], n) => `
-        <label class="block font-semibold"><span class="flex justify-between">${name}<b>${designSettings[key]}배</b></span>
-            <input type="range" min="0.5" max="2" step="0.1" value="${designSettings[key]}" class="w-full accent-[#2563EB]" oninput="setDesign(${n}, +this.value); this.previousElementSibling.lastElementChild.textContent = this.value + '배'"></label>`).join('');
+        <label class="block font-semibold"><span class="flex justify-between">${name}<b>${SIZES[sizeStep(key)][0]}</b></span>
+            <input type="range" max="${SIZES.length - 1}" value="${sizeStep(key)}" aria-valuetext="${SIZES[sizeStep(key)][0]}" class="w-full accent-[#2563EB]" oninput="setDesign(${n}, SIZES[this.value][1]); this.ariaValueText = this.previousElementSibling.lastElementChild.textContent = SIZES[this.value][0]"></label>`).join('');
     openModal('modal-design');
     drawPreview();
 }
@@ -1374,28 +1406,38 @@ function openDesign() {
 function setDesign(n, value) {
     designSettings[DESIGN[n][0]] = value;
     $('design-preview').querySelector('.sheet')?.style.setProperty(`--${DESIGN[n][0]}`, value);
-    if (n === 3) moveScore(0, 0);   // 키운 글자가 종이 밖으로 나가면 안으로 들인다
+    moveOnSheet(n === 3 ? '[role=img]' : '.mark', 0, 0);   // 키운 글자가 종이 밖으로 나가면 안으로 들이고, 점선 테두리를 크기에 맞춘다
     if (n < 3 && activeQs().length < 3) drawPreview(n);   // 문항이 적어 세 표시를 다 못 보여 줄 때는 지금 고치는 표시를 보여 준다
     autosave();
 }
 
-// 미리보기의 총점을 화면에서 dx, dy만큼 옮긴다. 종이 밖으로는 나가지 않는다
-function moveScore(dx, dy) {
+// 미리보기의 총점('[role=img]')이나 동그라미·세모·빗금 전부('.mark')를 화면에서 dx, dy만큼 옮긴다.
+// 총점은 글자가, 동그라미·세모·빗금은 모두의 가운데가 종이 밖으로 나가지 않는다
+function moveOnSheet(target, dx, dy) {
     const sheet = $('design-preview').querySelector('.sheet');
     if (!sheet) return;
-    const paper = sheet.getBoundingClientRect(), text = sheet.querySelector('[role=img]').getBoundingClientRect();
-    designSettings.scoreX -= Math.max(paper.left - text.left, Math.min(paper.right - text.right, dx)) / paper.width * 100;
-    designSettings.scoreY += Math.max(paper.top - text.top, Math.min(paper.bottom - text.bottom, dy)) / paper.height * 100;
-    ['scoreX', 'scoreY'].forEach(key => sheet.style.setProperty(`--${key}`, designSettings[key]));
+    const paper = sheet.getBoundingClientRect(), score = target !== '.mark';
+    const boxes = [...sheet.querySelectorAll(target)].map(el => el.getBoundingClientRect()).map(b => score ? b : new DOMRect(b.x + b.width / 2, b.y + b.height / 2));
+    if (!boxes.length || !paper.height) return;
+    const x = Math.max(paper.left - Math.min(...boxes.map(b => b.left)), Math.min(paper.right - Math.max(...boxes.map(b => b.right)), dx)) / paper.width * 100;
+    const y = Math.max(paper.top - Math.min(...boxes.map(b => b.top)), Math.min(paper.bottom - Math.max(...boxes.map(b => b.bottom)), dy)) / paper.height * 100;
+    if (score) { designSettings.scoreX -= x; designSettings.scoreY += y; }
+    else { designSettings.markX += x; designSettings.markY += y; }
+    ['scoreX', 'scoreY', 'markX', 'markY'].forEach(key => sheet.style.setProperty(`--${key}`, designSettings[key]));
+    if (!score) {   // 동그라미·세모·빗금을 한꺼번에 둘러싼 점선. 종이를 넘는 쪽은 종이 끝에 맞춘다
+        const now = [...sheet.querySelectorAll('.mark')].map(el => el.getBoundingClientRect()), gap = (gaps, size) => `${Math.max(0, Math.min(...gaps) / size * 100)}%`;
+        sheet.querySelector('.mark-box').style.inset = [gap(now.map(b => b.top - paper.top), paper.height), gap(now.map(b => paper.right - b.right), paper.width), gap(now.map(b => paper.bottom - b.bottom), paper.height), gap(now.map(b => b.left - paper.left), paper.width)].join(' ');
+    }
 }
 
 $('design-preview').addEventListener('pointerdown', e => {
-    const text = e.target.closest('[role=img]');
-    if (!text || e.button) return;
-    const held = text.getBoundingClientRect(), x = e.clientX - held.left, y = e.clientY - held.top;   // 글자에서 잡은 자리
-    text.setPointerCapture(e.pointerId);
-    text.onpointermove = e => { const now = text.getBoundingClientRect(); moveScore(e.clientX - x - now.left, e.clientY - y - now.top); };
-    text.onlostpointercapture = () => { text.onpointermove = null; autosave(); };
+    const el = e.target.closest('[role=img], .mark-box');
+    if (!el || e.button) return;
+    const target = el.matches('.mark-box') ? '.mark' : '[role=img]', at = el.parentElement.querySelector(target);
+    const held = at.getBoundingClientRect(), x = e.clientX - held.left, y = e.clientY - held.top;   // 잡은 자리
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = e => { const now = at.getBoundingClientRect(); moveOnSheet(target, e.clientX - x - now.left, e.clientY - y - now.top); };
+    el.onlostpointercapture = () => { el.onpointermove = null; autosave(); };
 });
 
 // 지금 학생의 답안지에 표시를 얹어 본다. 크기를 견줄 수 있게 점수와 상관없이 동그라미·세모·빗금을 차례로 놓는다.
@@ -1403,7 +1445,9 @@ async function drawPreview(first = 0) {
     const st = stuList[viewS], box = $('design-preview'), img = st && await loadSheet(st), qs = activeQs();
     if (!img) return box.innerHTML = `<div class="empty">${st ? '답안지 그림이 이 컴퓨터에 없습니다.' : '답안을 불러오면<br>여기에 미리보기가 나옵니다.'}</div>`;
     box.innerHTML = sheetHtml(img, j => qData[j].max_score * [1, .5, 0][(qs.indexOf(j) + first) % 3], baseScore + sum(qs.map(j => qData[j].max_score)));
-    Object.assign(box.firstElementChild.style, { width: `${A4}px`, zoom: Math.min(box.clientWidth / A4, box.clientHeight / (A4 * img.naturalHeight / img.naturalWidth)) });
+    Object.assign(box.firstElementChild.style, { width: `${A4}px`, zoom: Math.min(box.clientWidth / A4, box.clientHeight / (A4 * img.naturalHeight / img.naturalWidth)), aspectRatio: img.naturalWidth / img.naturalHeight });
+    box.querySelector('[role=img]').insertAdjacentHTML('beforebegin', qs.length ? '<div class="mark-box"></div>' : '');   // 총점보다 아래에 두어 겹쳐도 총점을 잡을 수 있다
+    moveOnSheet('.mark', 0, 0);
 }
 
 const A4 = 794;   // 인쇄할 때 종이 너비(px). 미리보기도 이 너비로 그린 뒤 줄여야 표시 크기가 인쇄와 같다
@@ -1415,18 +1459,18 @@ const loadSheet = st => new Promise(resolve => {
     img.src = `/uploads/${encodeURIComponent(st.filename)}`;
 });
 
-// 색연필로 쓴 숫자 그림(score.webp)에서 한 글자씩 오려 이어 붙인다. 칸은 0~9와 '점' 순서이고, 숫자 옆 여백은 겹친다.
+// 색연필로 쓴 숫자 그림(score.webp)에서 한 글자씩 오려 이어 붙인다. 칸은 0~9 순서이고, 숫자 옆 여백은 겹친다.
 // 같은 숫자가 이어져도 똑같아 보이지 않게 결이 다른 세 줄을 돌아가며 쓴다. 넓이는 글자마다 다르다.
-const SCORE_W = [121, 77, 123, 100, 114, 146, 102, 112, 111, 103, 134];
-const scoreHtml = total => [...String(total).split('').map(Number), 10].map((d, n) =>
-    `<span style="zoom:.195;position:relative;overflow:hidden;width:${SCORE_W[d] + 64}px;height:240px;margin:0 -32px"><img src="/static/score.webp" alt="" style="position:absolute;max-width:none;left:${d * -210}px;top:${n % 3 * -240}px"></span>`).join('');
+const SCORE_W = [126, 57, 123, 123, 143, 130, 91, 100, 128, 114];
+const scoreHtml = total => [...String(total)].map((d, n) =>
+    `<span style="zoom:.22;position:relative;overflow:hidden;width:${SCORE_W[d] + 64}px;height:240px;margin:0 -32px"><img src="/static/score.webp" alt="" style="position:absolute;max-width:none;left:${d * -210}px;top:${n % 3 * -240}px"></span>`).join('');
 
-// 답안지 한 장에 채점 표시와 총점을 얹은 모양. 정한 영역의 왼쪽 위 모서리가 채점 표시의 가운데가 된다
+// 답안지 한 장에 채점 표시와 총점을 얹은 모양. 정한 영역의 왼쪽 위 모서리에서 markX·markY만큼 옮긴 곳이 채점 표시의 가운데가 된다
 function sheetHtml(img, scoreOf, total) {
     const marks = activeQs().map(j => {
         const q = qData[j], score = scoreOf(j);
         const [file, size, key] = score >= q.max_score ? ['circle', 120, 'circleSize'] : score > 0 ? ['triangle', 120, 'triangleSize'] : ['slash', 140, 'slashSize'];
-        return `<img src="/static/${file}.png" style="position:absolute;left:${q.cropData.x / img.naturalWidth * 100}%;top:${q.cropData.y / img.naturalHeight * 100}%;width:${size}px;height:${size}px;max-width:none;transform:translate(-50%,-50%) scale(var(--${key}));mix-blend-mode:multiply;opacity:.9">`;
+        return `<img class="mark" src="/static/${file}.png" style="position:absolute;left:clamp(0%,${q.cropData.x / img.naturalWidth * 100}% + var(--markX)*1%,100%);top:clamp(0%,${q.cropData.y / img.naturalHeight * 100}% + var(--markY)*1%,100%);width:${size}px;height:${size}px;max-width:none;transform:translate(-50%,-50%) scale(var(--${key}));mix-blend-mode:multiply;opacity:.9">`;
     }).join('');
     return `<div class="sheet" style="position:relative;${Object.entries(designSettings).map(([key, v]) => `--${key}:${v}`).join(';')}"><img src="${img.src}" style="width:100%;display:block">${marks}
         <div role="img" aria-label="${total}점" style="position:absolute;right:calc(var(--scoreX)*1%);top:calc(var(--scoreY)*1%);display:flex;transform:rotate(-3deg) scale(var(--scoreSize));transform-origin:100% 0;mix-blend-mode:multiply;opacity:.9">${scoreHtml(total)}</div></div>`;
@@ -1500,7 +1544,7 @@ async function exportExcel() {
     const max_scores = Object.fromEntries(qData.map(q => [`${q.title} 점수`, q.max_score]));
     try {
         if (await saveFile('서논술형_채점결과', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx', async () => (await post('/api/export_excel', { rows, max_scores, images: await mathImages(stuList.flatMap(st => Object.values(st.results).map(r => r.reason))) })).blob())) toast('엑셀 파일로 저장했습니다.');
-    } catch (e) { toast(`엑셀로 저장하지 못했습니다. ${e.message}`, 'error'); }
+    } catch (e) { toast(`채점결과를 저장하지 못했습니다. ${e.message}`, 'error'); }
 }
 
 // ── 채점 모델 ───────────────────────────────────────────────────────────
@@ -1513,7 +1557,7 @@ const AI_EFFORTS = { low: '낮음', medium: '보통 (추천)', high: '높음', x
 let aiProvider = 'antigravity', aiModels = {}, aiEffort = 'medium';
 let aiStatus = {};          // {antigravity: {installing, installed, logged_in, models}, ...} 확인 전에는 비어 있음
 let aiUsage = {};           // {codex: {rows: [{name, left, reset}, ...], busy, failed}, ...} 없으면 아직 안 읽음
-let ui = {};                // 사용 안내 숨기기, 답안 전송 동의
+let ui = {};                // 사용 안내 숨기기, 답안 전송 동의, 답안 하나씩 보기
 let aiBefore = null;        // 고르는 창을 열 때의 선택. [적용]하지 않고 닫으면 이대로 되돌린다
 let configLoaded = false;   // 설정을 못 읽었을 때 빈 값으로 덮어쓰지 않게 한다
 

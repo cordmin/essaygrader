@@ -33,6 +33,7 @@
         <symbol id="i-edit-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
 
         <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+        <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
         <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></symbol>
         <symbol id="i-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 8V4h12v12h-4"/><rect x="4" y="8" width="12" height="12"/></symbol>
     </svg>
@@ -98,21 +99,21 @@
                 <div class="card flex-1">
                     <div class="card-head"><span class="card-name">배점 및 채점 기준</span></div>
                     <div class="card-body flex">
-                        <div id="score-list" class="w-[246px] shrink-0 pad-scroll flex flex-col gap-5" onscroll="drawBubble()">
+                        <div id="score-list" class="w-[246px] shrink-0 pad-scroll flex flex-col gap-5" onscroll="drawRuleBubble()">
                             <label class="row !bg-brand-100 !cursor-default">기본 점수
                                 <span class="flex items-center gap-1"><input type="number" id="base-score" min="0" oninput="setBaseScore(this.value)" onchange="this.value = baseScore" class="fld no-spin w-12 py-0.5 text-center font-bold">점<span class="btn-x invisible">✖</span></span>
                             </label>
                             <div id="q-list" class="flex flex-col gap-5"></div>
                             <button onclick="addQuestion()" class="row !justify-center !border-dashed !text-stone">+ 문항 추가</button>
                         </div>
-                        <div id="rule-bubble">
-                            <svg id="bubble-line" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                        <div id="rule-bubble" class="bubble">
+                            <svg class="bubble-line" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
                             <div id="rule-form" class="h-full p-5 flex flex-col gap-5">
                                 <div class="flex-1 min-h-0 flex flex-col">
                                     <div class="flex items-center justify-between mb-2 font-bold">1. 모범 답안
                                         <button onmousedown="event.preventDefault()" onclick="addMath($('q-model'))" class="btn btn-line btn-sm">수식 넣기</button>
                                     </div>
-                                    <div id="q-model" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="모범 답안" data-placeholder="모범 답안을 입력하세요." class="math-box fld flex-1 min-h-0 overflow-y-auto"></div>
+                                    <div id="q-model" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="모범 답안" data-placeholder="모범 답안을 입력하세요." class="math-box lined fld flex-1 min-h-0 overflow-y-auto"></div>
                                 </div>
                                 <div class="flex-1 min-h-0 flex flex-col">
                                     <div class="flex items-center justify-between mb-2 font-bold">2. 채점 기준
@@ -178,20 +179,20 @@
             <!-- [채점 실행] -->
             <section id="tab-result" class="tab hidden h-full flex flex-col">
                 <div class="toolbar">
-                    <select id="class-filter" onchange="classFilter = this.value; renderResults()" aria-label="볼 반 고르기" class="fld px-2 py-1.5 font-bold text-[12.5px] cursor-pointer"></select>
+                    <select id="class-filter" onchange="if (!keepEdits()) return this.value = classFilter; classFilter = this.value; cardAt = 0; renderResults()" aria-label="볼 반 고르기" class="fld px-2 py-1.5 font-bold text-[12.5px] cursor-pointer"></select>
                     <div class="ml-auto flex items-center gap-1.5">
                         <button onclick="openDesign()" class="btn btn-dark"><svg><use href="#i-marks"/></svg>채점 표시</button>
                         <button onclick="openPrint()" class="btn btn-dark"><svg><use href="#i-printer"/></svg>인쇄</button>
-                        <button onclick="exportExcel()" class="btn btn-green"><svg><use href="#i-file-spreadsheet"/></svg>엑셀 저장</button>
-                        <button onclick="resetResults()" class="btn btn-red"><svg><use href="#i-trash"/></svg>채점 초기화</button>
+                        <button onclick="exportExcel()" class="btn btn-green"><svg><use href="#i-file-spreadsheet"/></svg>채점결과 저장</button>
+                        <button onclick="resetResults()" class="btn btn-red"><svg><use href="#i-reset"/></svg>채점 초기화</button>
                     </div>
                 </div>
-                <div class="flex-1 min-h-0 p-4 flex gap-4">
+                <div class="flex-1 min-h-0 p-4 flex gap-6">
                     <div class="w-[230px] shrink-0 flex flex-col gap-4 min-h-0">
                         <div class="card shrink-0">
-                            <div class="card-head"><span class="card-name">채점 진행률</span><span id="run-text" class="pr-2 pb-1.5 text-[11.5px] font-bold text-stone"></span></div>
+                            <div class="card-head"><span class="card-name">진행률</span></div>
                             <div class="card-body p-5 flex flex-col gap-2.5">
-                                <div class="h-2 bg-surface-100 rounded-full overflow-hidden border border-surface-200"><div id="run-bar" class="h-full bg-[#2563EB]" style="width:0"></div></div>
+                                <div id="run-bar" class="relative h-[26px] rounded-lg overflow-hidden border border-surface-200 bg-surface-100 text-[12px] font-bold tabular-nums"></div>
                                 <div class="flex gap-1.5">
                                     <button id="btn-grade" onclick="onGradeClick()" class="btn btn-main flex-1 py-2.5"></button>
                                     <button id="btn-stop" onclick="stopGrading(); toast('채점을 중단했습니다. 이미 받은 점수는 남아 있습니다.')" class="btn btn-line hidden">중단</button>
@@ -200,14 +201,25 @@
                         </div>
                         <div class="card flex-1">
                             <div id="view-toggle" class="card-head">
-                                <button data-view="Q" class="card-name">문항별</button><button data-view="S" class="card-name">학생별</button><button data-view="C" class="card-name">확인 필요<span id="check-count" class="count hidden"></span></button>
+                                <button data-view="Q" class="card-name">문항별</button><button data-view="S" class="card-name">학생별</button><button data-view="C" class="card-name">점검<span id="check-count" class="count hidden"></span></button>
                             </div>
-                            <div id="result-list" class="card-body pad-scroll flex flex-col gap-1.5"></div>
+                            <div id="result-list" onscroll="drawResultBubble()" class="card-body pad-scroll flex flex-col gap-1.5"></div>
                         </div>
                     </div>
-                    <div class="card flex-1">
-                        <div class="card-head"><span class="card-name" id="result-title"></span></div>
-                        <div id="result-detail" class="card-body pad-scroll flex flex-col gap-4"></div>
+                    <div id="result-bubble" class="bubble mt-1">
+                        <svg class="bubble-line" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                        <div class="h-full flex flex-col">
+                            <div class="relative flex items-center justify-end gap-3 px-5 pt-3 pb-2.5">
+                                <div id="pager" class="absolute left-1/2 -translate-x-1/2 flex items-center gap-2 font-bold tabular-nums">
+                                    <button onclick="turnPage(-1)" class="btn btn-line btn-sm disabled:!cursor-default" aria-label="이전 답안">◀</button>
+                                    <span></span>
+                                    <button onclick="turnPage(1)" class="btn btn-line btn-sm disabled:!cursor-default" aria-label="다음 답안">▶</button>
+                                </div>
+                                <span id="result-title" class="text-[14px] font-bold"></span>
+                                <div id="page-mode" class="view-toggle !bg-white"><button data-one="">모아 보기</button><button data-one="1">하나씩 보기</button></div>
+                            </div>
+                            <div id="result-detail" class="flex-1 min-h-0 mb-0.5 pad-scroll !pt-0 flex flex-col gap-4"></div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -218,15 +230,9 @@
                     <select id="stats-filter" onchange="statsFilter = this.value; renderStats()" aria-label="통계를 볼 반" class="fld px-2 py-1.5 font-bold text-[12.5px] cursor-pointer"></select>
                 </div>
                 <div id="stats-body" class="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col gap-6">
-                    <div id="stats-tiles" class="grid grid-cols-4 gap-4 shrink-0"></div>
-                    <div class="grid grid-cols-3 gap-5 shrink-0">
-                        <div class="card"><div class="card-head"><span class="card-name">총점 분포</span><span class="pr-2 pb-1.5 text-[11.5px] font-semibold text-stone">세로: 학생 수(명)</span></div><div class="card-body p-5"><div class="relative h-[210px]"><canvas id="chart-dist" role="img" aria-label="총점 구간별 학생 수 막대그래프"></canvas></div></div></div>
-                        <div class="card"><div class="card-head"><span class="card-name">반별 평균</span><span class="pr-2 pb-1.5 text-[11.5px] font-semibold text-stone">점수(점)</span></div><div class="card-body p-5"><div class="relative h-[210px]"><canvas id="chart-class" role="img" aria-label="반별 평균 점수 막대그래프"></canvas></div></div></div>
-                        <div class="card"><div class="card-head"><span class="card-name">문항별 득점률</span><span class="pr-2 pb-1.5 text-[11.5px] font-semibold text-stone">평균 점수 ÷ 배점(%)</span></div><div class="card-body p-5"><div class="relative h-[210px]"><canvas id="chart-q" role="img" aria-label="문항별 득점률 막대그래프"></canvas></div></div></div>
-                    </div>
                     <div class="grid grid-cols-2 gap-5 shrink-0 items-start">
-                        <div class="card"><div class="card-head"><span class="card-name">반별 통계</span></div><div class="card-body p-5"><div class="rounded-lg border border-line overflow-hidden"><table class="grid-table"><thead><tr><th>반</th><th>채점 끝난 학생</th><th>평균</th><th>최고</th><th>최저</th></tr></thead><tbody id="stats-class"></tbody></table></div></div></div>
-                        <div class="card"><div class="card-head"><span class="card-name">문항별 통계</span></div><div class="card-body p-5"><div class="rounded-lg border border-line overflow-hidden"><table class="grid-table"><thead><tr><th>문항</th><th>배점</th><th>평균</th><th>득점률</th><th>만점 비율</th></tr></thead><tbody id="stats-q"></tbody></table></div></div></div>
+                        <div class="card"><div class="card-head"><span class="card-name">학급별 통계</span></div><div class="card-body p-5"><div class="rounded-lg border border-line overflow-hidden"><table class="grid-table"><thead><tr><th>반</th><th>평균</th><th>최고</th><th>최저</th></tr></thead><tbody id="stats-class"></tbody></table></div></div></div>
+                        <div class="card"><div class="card-head"><span class="card-name">문항별 통계</span></div><div class="card-body p-5"><div class="rounded-lg border border-line overflow-hidden"><table class="grid-table"><thead><tr><th>문항</th><th>평균</th><th>배점</th><th>정답률</th><th>만점 비율</th></tr></thead><tbody id="stats-q"></tbody></table></div></div></div>
                     </div>
                 </div>
                 <div id="stats-empty" class="empty hidden m-auto !text-[15px]">아직 채점이 끝난 학생이 없습니다.<br>[채점 실행]을 마치면 여기에 통계가 나옵니다.</div>
@@ -248,8 +254,13 @@
         <div class="modal-box w-[440px]">
             <div class="modal-header">채점 실행<button class="modal-close" onclick="closeModal('modal-batch')" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
             <div class="modal-body flex flex-col gap-4">
-                <p class="text-center">학생 <b id="batch-count"></b>명의 답안을 채점합니다. 채점할 문항을 골라 주세요.</p>
-                <div id="batch-questions" class="flex flex-col gap-1.5"></div>
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between px-3 border-x border-transparent">
+                        <label class="flex items-center gap-2.5 cursor-pointer font-bold"><input type="checkbox" id="batch-all" onchange="$('batch-questions').querySelectorAll('input:enabled').forEach(b => b.checked = this.checked)" class="chk-custom">전체 선택</label>
+                        <span class="text-[12px] text-stone">채점할 문항을 골라 주세요.</span>
+                    </div>
+                    <div id="batch-questions" onchange="syncBatchAll()" class="grid grid-cols-2 gap-1.5 overflow-y-auto"></div>
+                </div>
                 <div id="batch-exist" class="p-3 rounded-lg bg-surface-50 border border-surface-200 flex flex-col gap-2">
                     <label class="flex items-center gap-2 cursor-pointer font-semibold"><input type="radio" name="batch-mode" value="rest" checked class="chk-custom">이미 점수가 있는 답안은 두고, 남은 답안만 채점</label>
                     <label class="flex items-center gap-2 cursor-pointer font-semibold"><input type="radio" name="batch-mode" value="all" class="chk-custom">모두 다시 채점 (고친 점수도 바뀝니다)</label>
@@ -402,7 +413,6 @@
     <div id="print-container" class="hidden"></div>
 
     <script src="/static/vendor/cropper.min.js"></script>
-    <script src="/static/vendor/chart.umd.min.js"></script>
     <script src="/static/vendor/katex/katex.min.js"></script>
     <script src="/static/vendor/mathlive.min.js"></script>
     <script src="/static/app.js"></script>
