@@ -1737,19 +1737,37 @@ async function checkUpdate() {
     $('about-status').textContent = res.available ? `새 버전 ${res.version}이 나왔습니다.` : {
         latest: '지금이 가장 새 버전입니다.', store: 'Microsoft Store에서 자동으로 업데이트됩니다.',
         development: '만드는 중인 판이라 업데이트를 확인하지 않습니다.', error: '확인하지 못했습니다. 인터넷 연결을 확인해 주세요.' }[res.status];
-    $('btn-update').classList.toggle('hidden', !res.available);
-    $('btn-update').onclick = () => askUpdate(res.version);
-    if (res.available) askUpdate(res.version);
+    offerUpdate(res);
 }
 
-function askUpdate(version) {
+// 새 버전이 있으면 제목 줄에 [업데이트] 버튼을 두고 안내 창을 띄운다
+function offerUpdate(update) {
+    $('btn-update').classList.toggle('hidden', !update.available);
+    $('btn-update').onclick = () => askUpdate(update);
+    if (update.available) askUpdate(update);
+}
+
+function askUpdate({ current, version, notes = [] }) {
     if ($('modal-about').open) closeModal('modal-about');
-    ask('업데이트', `새 버전 <b class="text-[#2563EB]">${esc(version)}</b>이 나왔습니다. 지금 업데이트할까요?<br><span class="text-stone font-medium">프로그램이 닫혔다가 다시 켜집니다. 하던 작업은 저장됩니다.</span>`, [['지금 업데이트', async () => {
+    $('update-from').textContent = current;
+    $('update-to').textContent = version;
+    $('update-notes').replaceChildren(...notes.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+    $('update-notes-box').classList.toggle('hidden', !notes.length);
+    const show = (busy, label, message) => {
+        for (const id of ['update-ok', 'update-later', 'update-close']) $(id).disabled = busy;
+        $('modal-update').closedBy = busy ? 'none' : 'closerequest';   // 받는 중에는 Esc 로도 닫히지 않는다
+        $('update-progress').classList.toggle('hidden', !busy);
+        $('update-ok').textContent = label;
+        $('update-message').textContent = message;
+    };
+    show(false, '지금 업데이트', '작업한 내용은 자동 저장됩니다. 설치가 끝나면 프로그램이 자동 재시작됩니다.');
+    $('update-ok').onclick = async () => {
+        show(true, '받는 중…', '새 버전을 받는 중입니다.\n받기가 끝나면 프로그램이 종료되고, 별도 창에서 설치 진행 상황을 안내합니다.');
         stopGrading();
-        toast('새 버전을 받고 있습니다. 끝나면 설치 창이 뜹니다.');
-        try { await saveNow(); await post('/api/install_update', { version }); }
-        catch (e) { toast(`업데이트하지 못했습니다. ${e.message}`, 'error'); }
-    }]], '나중에');
+        try { await saveNow(); await post('/api/install_update', { version }); }   // 되면 곧 프로그램이 닫힌다
+        catch (e) { show(false, '다시 시도', `업데이트를 시작하지 못했습니다.\n${e.message}`); }
+    };
+    openModal('modal-update');
 }
 
 function openLegal(title, file) {
@@ -1829,10 +1847,6 @@ window.addEventListener('pywebviewready', () => {
     catch (e) { console.error('설정 읽기 실패', e); toast('설정을 읽지 못했습니다.', 'error'); }
     if (!ui.hideTour) startTour();
     const update = await (await fetch('/api/check_update')).json().catch(() => ({}));
-    if (update.available) {
-        if ($('tour').open) closeModal('tour');
-        $('btn-update').classList.remove('hidden');
-        $('btn-update').onclick = () => askUpdate(update.version);
-        askUpdate(update.version);
-    }
+    if (update.available && $('tour').open) closeModal('tour');
+    offerUpdate(update);
 })();

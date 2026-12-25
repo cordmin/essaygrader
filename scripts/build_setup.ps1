@@ -7,6 +7,8 @@ Set-Location (Join-Path $PSScriptRoot '..')
 
 $ver = [regex]::Match((Get-Content version.py -Raw), "APP_VERSION = '(\d+\.\d+\.\d+)'").Groups[1].Value
 if (-not $ver) { throw 'version.py 에서 버전을 찾지 못했습니다.' }
+# 업데이트 창의 '업데이트 내역'은 이 파일에서 읽는다 (services\updater.py)
+if (-not (Select-String RELEASE_NOTES.md -Pattern "^## v$ver$" -Quiet)) { throw "RELEASE_NOTES.md 에 v$ver 내용이 없습니다." }
 
 python scripts\build_notices.py
 if ($LASTEXITCODE) { throw '라이선스 목록을 만들지 못했습니다.' }
